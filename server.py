@@ -30,6 +30,7 @@ from urllib.error import HTTPError, URLError
 
 from flask import Flask, jsonify, request, send_file, Response
 from report_export import word_report, pdf_report
+from paid_launch import paid_launch
 
 from analysis import ResearchAnalysis
 from sourcecheck import SourceCheck
@@ -56,6 +57,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 server = Flask(__name__)
 server.config["JSON_SORT_KEYS"] = False
+server.register_blueprint(paid_launch)
 
 
 # Optional persistent tester records. Credentials live ONLY in Render environment.
@@ -503,3 +505,4 @@ if __name__ == "__main__":
         port=5000,
         debug=False,
     )
+
