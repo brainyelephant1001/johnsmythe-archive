@@ -1,0 +1,15 @@
+.venv/
+.test-deps/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.*
+!.env.example
+seller-private.json
+original-server.txt
+original-requirements.txt
+*.zip

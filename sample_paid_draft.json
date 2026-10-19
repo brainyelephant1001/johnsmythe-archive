@@ -1,0 +1,22 @@
+{
+  "question": "housing support",
+  "records": [
+    {
+      "source": "GOV.UK",
+      "url": "https://www.gov.uk/publications/example-housing-support",
+      "title": "Synthetic housing support fixture — not a real source",
+      "date": "2020-01-01",
+      "description": "Housing support reached 100 families."
+    }
+  ],
+  "claims": [
+    {
+      "text": "Housing support reached 100 families.",
+      "evidence": [{"record_id": "E1", "quote": "Housing support reached 100 families."}]
+    },
+    {
+      "text": "Housing support reached 999 families.",
+      "evidence": [{"record_id": "E1", "quote": "Housing support reached 100 families."}]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+const {chromium} = require('playwright');
+const {spawn} = require('node:child_process');
+const readline = require('node:readline');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const python = process.env.JS_PYTHON_EXECUTABLE || (process.platform === 'win32' ? 'python' : 'python3');
+(async () => {
+  const helper = spawn(python,[path.join(__dirname,'browser_test_bridge.py')],{
+    cwd:__dirname,env:{...process.env,PYTHONPATH:path.join(__dirname,'.test-deps')},stdio:['pipe','pipe','inherit']});
+  const queue=[];
+  readline.createInterface({input:helper.stdout}).on('line',line=>{
+    const waiter=queue.shift();
+    if(waiter) { try { waiter.resolve(JSON.parse(line)); } catch(error) { waiter.reject(error); } }
+  });
+  const send = item=>new Promise((resolve,reject)=>{queue.push({resolve,reject});helper.stdin.write(JSON.stringify(item)+'\n');});
+  const browser=await chromium.launch({headless:true,...(process.platform === 'win32' ? {channel:'msedge'} : {})});
+  try {
+    const page=await browser.newPage({viewport:{width:1280,height:1000}});
+    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+    await page.route('http://127.0.0.1:5071/**',async route=>{
+      const req=route.request();
+      const result=await send({path:new URL(req.url()).pathname,method:req.method(),headers:req.headers(),body:req.postData()});
+      assert(!result.error,JSON.stringify(result));
+      const headers=Object.fromEntries(Object.entries(result.headers).filter(([key])=>!['content-length','transfer-encoding'].includes(key.toLowerCase())));
+      await route.fulfill({status:result.status,headers,body:Buffer.from(result.body,'base64')});
+    });
+    await page.goto('http://127.0.0.1:5071/request-report');
+    await page.locator('#question').fill('Housing suprot');
+    await page.locator('#scope').fill('Since 2022');
+    await page.getByRole('button',{name:'Create my draft'}).click();
+    await page.locator('#refreshDraft').waitFor({state:'visible'});
+    const originalRef=await page.locator('#reference').textContent();
+    await page.reload();
+    await page.locator('#refreshDraft').waitFor({state:'visible'});
+    assert.equal(await page.locator('#reference').textContent(),originalRef);
+    assert.equal(await page.locator('#currentQuestion').textContent(),'Housing suprot');
+    await page.getByRole('navigation',{name:'Research services'}).getByRole('link',{name:'Free Search',exact:true}).click();
+    await page.locator('#researchForm').waitFor({state:'visible'});
+    assert.equal(await page.locator('#question').getAttribute('maxlength'),'500');
+    await page.getByRole('navigation',{name:'Research services'}).getByRole('link',{name:'Research Reports · £9.99 · Preview',exact:true}).click();
+    await page.locator('#refreshDraft').waitFor({state:'visible'});
+    assert.equal(await page.locator('#reference').textContent(),originalRef);
+    await page.locator('#openChange').click();
+    await page.locator('#correctedQuestion').fill('Housing support');
+    await page.locator('#changeText').fill('Fixed typo');
+    await page.getByRole('button',{name:'Save change to draft'}).click();
+    await page.locator('#changeForm').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#currentQuestion').textContent(),'Housing support');
+    assert((await page.locator('#history').textContent()).includes('Housing suprot'));
+    const credentials=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('johnsmythe-preview-access-v1')));
+    await send({action:'quote',order_id:credentials.order_id,token:credentials.access_token,version:2});
+    await page.locator('#refreshDraft').click();
+    await page.locator('#quotePanel').waitFor({state:'visible'});
+    assert((await page.locator('#quotePanel').textContent()).includes('£9.99'));
+    assert(await page.locator('#testCheckout').isDisabled());
+    await page.screenshot({path:'saved-request-desktop.png',fullPage:true});
+    await page.setViewportSize({width:390,height:844});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:'saved-request-mobile.png',fullPage:true});
+    await page.locator('#openChange').click();
+    await page.locator('#changeType').selectOption('new_topic');
+    await page.locator('#changeText').fill('Please quote separately for employment records');
+    await page.getByRole('button',{name:'Save change to draft'}).click();
+    await page.locator('#changeForm').waitFor({state:'hidden'});
+    assert(await page.locator('#quotePanel').isHidden());
+    assert.equal(await page.locator('#currentQuestion').textContent(),'Housing support');
+    await page.reload();
+    await page.locator('#refreshDraft').waitFor({state:'visible'});
+    assert((await page.locator('#history').textContent()).includes('quote separately'));
+    await page.goto('http://127.0.0.1:5071/request-report?checkout=returned');
+    await page.locator('#refreshDraft').waitFor({state:'visible'});
+    assert(!(await page.locator('#workspace').textContent()).includes('Test payment confirmed'));
+    await page.locator('#startAnother').click();
+    await page.locator('#question').fill('An entirely new draft');
+    await page.getByRole('button',{name:'Create my draft'}).click();
+    await page.locator('#refreshDraft').waitFor({state:'visible'});
+    assert.notEqual(await page.locator('#reference').textContent(),originalRef);
+    assert.deepEqual(errors,[]);
+    console.log('PASS: actual Flask-backed saved drafts; free/report navigation and draft restoration; corrections and history; fixed £9.99 quote; disabled checkout without credentials; mobile layout; changed-quote invalidation; fake payment-success return rejection.');
+  } finally { await browser.close();helper.stdin.end(); }
+})().catch(error=>{console.error(error);process.exit(1)});

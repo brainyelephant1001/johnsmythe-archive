@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seller details | John Smythe Research</title>
+<style>
+body{margin:0;background:#f3f5f9;color:#17233a;font:16px/1.65 system-ui,Segoe UI,sans-serif}header{padding:24px;background:#101b30;color:white;border-bottom:4px solid #c52b38}main{max-width:720px;margin:32px auto;padding:26px;background:white;border:1px solid #dce2ec;border-radius:12px}h1{font-size:30px;line-height:1.2}dt{font-weight:700;margin-top:18px}dd{margin:4px 0}a{color:#243f77}.notice{padding:14px;border-left:4px solid #c52b38;background:#f3f5f9}address{font-style:normal}@media(max-width:760px){main{margin:20px;padding:20px}}
+</style></head>
+<body><header><strong>JOHN SMYTHE RESEARCH</strong></header><main>
+<p class="notice"><strong>Local preview.</strong> Paid orders are not open. No payment is taken through this page.</p>
+<h1>Seller and contact details</h1>
+<dl><dt>Service</dt><dd>John Smythe Research</dd>
+{% if seller.legal_name and seller.business_address and seller.contact_email %}
+<dt>Legal seller</dt><dd>{{ seller.legal_name }}, a sole trader trading as John Smythe Research.</dd>
+<dt>Business address</dt><dd><address style="white-space:pre-line">{{ seller.business_address }}</address></dd>
+<dt>Customer enquiries</dt><dd>{{ seller.contact_email }}</dd>
+{% else %}
+<dt>Seller information</dt><dd>Seller and contact details have not been configured for this preview. Paid orders remain unavailable.</dd>
+{% endif %}
+<dt>Planned report price</dt><dd>£9.99 per individually agreed research report. No subscription.</dd></dl>
+<p>The report scope and a realistic delivery date will be agreed before payment. These seller details do not constitute a completed order or purchase terms.</p>
+<p>Reasonable corrections and relevant additions within the agreed scope are included. Any separate investigation requires a new quote and your agreement before an additional charge. We correct our own errors free of charge.</p>
+<nav aria-label="Research services"><a href="/request-report">Research Reports · Preview</a> · <a href="/">Free Search</a></nav>
+</main></body></html>
