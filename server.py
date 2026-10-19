@@ -28,8 +28,10 @@ import logging
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-from flask import Flask, jsonify, request, send_file, Response
+from flask import Flask, jsonify, request, send_file, Response, render_template_string
 from report_export import word_report, pdf_report
+from report_safety import assess_paid_draft
+from order_preview import preview as order_preview
 
 from analysis import ResearchAnalysis
 from sourcecheck import SourceCheck
@@ -56,6 +58,16 @@ BASE_DIR = Path(__file__).resolve().parent
 
 server = Flask(__name__)
 server.config["JSON_SORT_KEYS"] = False
+server.config["ORDER_PREVIEW_ENABLED"] = False
+server.config["SANDBOX_CHECKOUT_ENABLED"] = False
+server.register_blueprint(order_preview)
+
+
+@server.post("/api/paid-report")
+@server.post("/api/payments/checkout")
+def paid_reports_unavailable():
+    return jsonify({"error": "Paid reports and payments await human review.",
+                    "release_allowed": False, "payments_enabled": False}), 403
 
 
 # Optional persistent tester records. Credentials live ONLY in Render environment.
@@ -115,6 +127,30 @@ def homepage():
     return send_file(BASE_DIR / "index.html")
 
 
+@server.get("/request-report")
+def report_request_preview():
+    return send_file(BASE_DIR / "request-report.html")
+
+
+@server.get("/seller-details")
+def seller_details_preview():
+    seller = server.config.get("SELLER_DETAILS") or {
+        "legal_name": os.getenv("JS_SELLER_LEGAL_NAME", ""),
+        "business_address": os.getenv("JS_SELLER_BUSINESS_ADDRESS", ""),
+        "contact_email": os.getenv("JS_SELLER_CONTACT_EMAIL", ""),
+    }
+    response = server.make_response(render_template_string(
+        (BASE_DIR / "seller-details.html").read_text(encoding="utf-8"), seller=seller))
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@server.get("/report-request.js")
+def report_request_javascript():
+    return send_file(BASE_DIR / "report-request.js", mimetype="application/javascript")
+
+
 @server.get("/johnsmythe-v1.js")
 def website_javascript():
     return send_file(
@@ -167,6 +203,8 @@ def export_report(format_name):
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get("report"), dict):
         return jsonify({"error": "Run a research search before downloading."}), 400
+    if data.get("tier") == "paid" or data["report"].get("tier") == "paid":
+        return jsonify({"error": "Paid report export awaits human review."}), 403
     if len(request.get_data()) > 1500000:
         return jsonify({"error": "Research data exceeds export size limit."}), 413
     try:
@@ -435,6 +473,12 @@ def research():
     ).isoformat()
     report["status"] = "Unverified source discovery"
     report["date_review"] = date_review
+    # Computed only from server-retrieved evidence. Browser safety assertions
+    # are never accepted as approval. Free discovery and exports stay available.
+    report["paid_draft_safety"] = assess_paid_draft(
+        question, full_evidence,
+        source_errors=bool(government_error or legislation_error or statistics_error),
+    )
 
     print("\nResearch completed.")
     print("Total records:", len(full_evidence))
@@ -503,3 +547,4 @@ if __name__ == "__main__":
         port=5000,
         debug=False,
     )
+
