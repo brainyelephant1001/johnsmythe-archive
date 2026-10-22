@@ -1336,6 +1336,10 @@ function displayResearchTimeline(report) {
 }
 
 
+document.getElementById("dismissFeedback").addEventListener("click", () => {
+  document.getElementById("testerFeedback").classList.add("hidden");
+});
+
 // Optional feedback is linked to an anonymous search ID.
 document.getElementById("feedbackForm").addEventListener("submit", async event => {
   event.preventDefault();
