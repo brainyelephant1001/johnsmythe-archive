@@ -9,13 +9,14 @@ def create_report(claim, sources=None):
         "CLAIM",
         claim or "No claim supplied.",
         "WHAT WE FOUND",
-        "Potential sources are listed below for review." if sources else "No reviewed sources supplied.",
+        "The search returned possible leads, but no record has been checked against this claim." if sources else "No records have been reviewed against this claim.",
         "EVIDENCE ASSESSMENT",
         "Not assessed. Search results do not establish truth or falsity.",
         "CONCLUSION",
         "Check primary evidence before reaching a conclusion.",
         "SOURCES - RESEARCH LEADS ONLY",
     ]
+    # A source URL is a research lead, not evidence of a claim's accuracy.
     parts.extend(str(source)[:250] for source in sources)
     if not sources:
         parts.append("None.")
