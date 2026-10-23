@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request, send_file
 from pypdf import PdfReader
 from docx import Document
 from claim_report import create_report
-from source_reader import inspect_source, inspect_article
+from source_reader import inspect_source, inspect_article, is_allowed
 from web_research import search_web
 
 claim_intake = Blueprint("claim_intake", __name__)
@@ -128,7 +128,7 @@ def article_inspect():
     if not isinstance(url, str) or len(url) > 500 or not isinstance(query, str) or not 5 <= len(query) <= 500:
         return jsonify(error="Provide article URL and research question."), 400
     try:
-        result = inspect_article(url, query)
+        result = inspect_source(url, query) if is_allowed(url) else inspect_article(url, query)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     except Exception:
