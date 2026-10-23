@@ -3,7 +3,7 @@ Search results are leads, never proof or verified evidence.
 """
 import json
 import os
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 def search_web(query, *, transport=urlopen):
@@ -21,7 +21,6 @@ def search_web(query, *, transport=urlopen):
     seen = set()
     for hit in data.get("web", {}).get("results", []):
         url = hit.get("url", "")
-        from urllib.parse import urlsplit
         if not isinstance(url, str) or url in seen:
             continue
         try:
@@ -30,9 +29,17 @@ def search_web(query, *, transport=urlopen):
                 continue
         except ValueError:
             continue
-            continue
         seen.add(url)
         results.append({"url": url[:500], "title": str(hit.get("title", ""))[:180],
                         "description": str(hit.get("description", ""))[:350],
                         "source": "Wider web — unreviewed"})
-    return {"configured": True, "results": results[:8], "message": "Search leads only. Article contents have not been verified."}
+    distinct, repeated, hosts = [], [], set()
+    for item in results:
+        host = urlsplit(item["url"]).hostname.lower().removeprefix("www.")
+        item["publisher_host"] = host
+        if host in hosts:
+            repeated.append(item)
+        else:
+            distinct.append(item)
+            hosts.add(host)
+    return {"configured": True, "results": (distinct + repeated)[:8], "distinct_publishers": len(hosts), "message": "Search leads only. Article contents have not been verified."}
