@@ -76,6 +76,8 @@ _request_windows = defaultdict(deque)
 _request_lock = Lock()
 _REQUEST_LIMITS = {
     "/api/research": (12, 300),
+    "/api/investigation-search": (10, 300),
+    "/api/source-inspect": (10, 300),
     "/api/feedback": (20, 300),
 }
 
