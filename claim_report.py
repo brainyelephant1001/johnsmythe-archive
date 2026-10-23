@@ -6,7 +6,7 @@ def create_report(claim, sources=None, evidence=None):
     claim = " ".join(str(claim or "").split()[:120])
     parts = [
         "JOHN SMYTHE RESEARCH - PRELIMINARY WORKSHEET",
-        "STATUS: UNVERIFIED — NOT FOR RELIANCE AS A FACT-CHECK",
+        "PRELIMINARY INVESTIGATION — NOT FOR RELIANCE AS A FACT-CHECK",
         "CLAIM",
         claim or "No claim supplied.",
         "WHAT WE FOUND",
@@ -28,8 +28,12 @@ def create_report(claim, sources=None, evidence=None):
     parts.extend(str(source)[:250] for source in sources)
     if not sources:
         parts.append("None.")
+    parts.extend(["FINAL INVESTIGATION RESULT", "INSUFFICIENT EVIDENCE — NOT VERIFIED"])
     # Preserve readable section breaks instead of flattening the report.
     report = "\n\n".join(parts)
     if len(report.split()) > 500:
-        report = " ".join(report.split()[:500])
+        # Always preserve the final result even when submitted text is long.
+        closing = "\\n\\nFINAL INVESTIGATION RESULT\\n\\nINSUFFICIENT EVIDENCE — NOT VERIFIED"
+        prefix = " ".join(report.split()[:470])
+        report = prefix + closing
     return report
