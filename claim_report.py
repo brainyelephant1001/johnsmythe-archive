@@ -20,7 +20,7 @@ def create_report(claim, sources=None):
     if not sources:
         parts.append("None.")
     # Preserve readable section breaks instead of flattening the report.
-    report = "\\n\\n".join(parts)
+    report = "\n\n".join(parts)
     if len(report.split()) > 500:
         report = " ".join(report.split()[:500])
     return report
