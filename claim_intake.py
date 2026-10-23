@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request, send_file
 from pypdf import PdfReader
 from docx import Document
 from claim_report import create_report
+from source_reader import inspect_source
 
 claim_intake = Blueprint("claim_intake", __name__)
 MAX_BYTES = 5 * 1024 * 1024
@@ -80,5 +81,23 @@ def claim_preview():
     if any(not isinstance(v, str) or len(v) > 2000 for v in evidence):
         return jsonify(error="Invalid evidence excerpt."), 400
     response = jsonify(report=create_report(claim, sources, evidence))
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+@claim_intake.post("/api/source-inspect")
+def source_inspect():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="Invalid source inspection request."), 400
+    url, query = payload.get("url"), payload.get("query")
+    if not isinstance(url, str) or len(url) > 500 or not isinstance(query, str) or not 5 <= len(query) <= 500:
+        return jsonify(error="Provide an official source URL and search question."), 400
+    try:
+        result = inspect_source(url, query)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    except Exception:
+        return jsonify(error="Official source could not be retrieved safely."), 502
+    response = jsonify(result)
     response.headers["Cache-Control"] = "no-store"
     return response, 200
