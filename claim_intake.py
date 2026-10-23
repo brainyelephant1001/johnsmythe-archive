@@ -1,5 +1,6 @@
 """Development preview of temporary text extraction; files are not persisted."""
 from io import BytesIO
+from zipfile import ZipFile
 from pathlib import Path
 from flask import Blueprint, jsonify, request, send_file
 from pypdf import PdfReader
@@ -47,9 +48,16 @@ def extract_document():
         else:
             if not data.startswith(b"PK"):
                 return jsonify(error="Invalid DOCX."), 400
+            with ZipFile(BytesIO(data)) as archive:
+                infos = archive.infolist()
+                if len(infos) > 500 or sum(info.file_size for info in infos) > 20 * 1024 * 1024:
+                    return jsonify(error="Document expands beyond the safety limit."), 413
             document = Document(BytesIO(data))
             text = "\n".join(p.text for p in document.paragraphs)[:MAX_CHARS]
     except Exception:
         return jsonify(error="Document could not be read. Try pasting its text instead."), 422
     text = text[:MAX_CHARS].strip()
-    return jsonify(text=text, warning=("" if text else "No selectable text found. Scanned pages and pictures cannot be read in this version.")), 200
+    response = jsonify(text=text, warning=("" if text else "No selectable text found. Scanned pages and pictures cannot be read in this version."))
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response, 200
