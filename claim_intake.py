@@ -7,6 +7,7 @@ from pypdf import PdfReader
 from docx import Document
 from claim_report import create_report
 from source_reader import inspect_source
+from web_research import search_web
 
 claim_intake = Blueprint("claim_intake", __name__)
 MAX_BYTES = 5 * 1024 * 1024
@@ -98,6 +99,22 @@ def source_inspect():
         return jsonify(error=str(exc)), 400
     except Exception:
         return jsonify(error="Official source could not be retrieved safely."), 502
+    response = jsonify(result)
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+@claim_intake.post("/api/investigation-search")
+def investigation_search():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get("question"), str):
+        return jsonify(error="Provide a search question."), 400
+    query = payload["question"].strip()
+    if not 5 <= len(query) <= 500:
+        return jsonify(error="Search question must be 5–500 characters."), 400
+    try:
+        result = search_web(query)
+    except Exception:
+        return jsonify(error="Wider-web search is temporarily unavailable."), 502
     response = jsonify(result)
     response.headers["Cache-Control"] = "no-store"
     return response, 200
