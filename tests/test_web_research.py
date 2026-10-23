@@ -9,7 +9,9 @@ class Response:
         return json.dumps({"web":{"results":[
           {"url":"https://www.oxfordmail.co.uk/a","title":"Bicester march","description":"Reporting"},
           {"url":"https://www.oxfordmail.co.uk/a","title":"duplicate"},
-          {"url":"http://unsafe.example","title":"insecure"}
+          {"url":"http://unsafe.example","title":"insecure"},
+          {"url":"https://fake.example:444/page","title":"wrong port"},
+          {"url":"https://person@fake.example/path","title":"userinfo"}
         ]}}).encode()
 
 def fake_open(req, timeout):
