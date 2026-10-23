@@ -5,6 +5,7 @@ from pathlib import Path
 from flask import Blueprint, jsonify, request, send_file
 from pypdf import PdfReader
 from docx import Document
+from claim_report import create_report
 
 claim_intake = Blueprint("claim_intake", __name__)
 MAX_BYTES = 5 * 1024 * 1024
