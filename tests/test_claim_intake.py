@@ -105,3 +105,19 @@ def test_excerpt_preview():
 def test_long_excerpt_rejected():
     response = server.test_client().post('/api/claim-preview', json={'claim':'Sample claim','evidence':['x' * 2001]})
     assert response.status_code == 400
+
+
+def test_article_endpoint_routes_official_and_news_pages():
+    from unittest.mock import patch
+    with patch("claim_intake.inspect_source", return_value={"assessment":"CANDIDATE PASSAGES ONLY"}) as official, patch("claim_intake.inspect_article", return_value={"assessment":"PUBLISHER TEXT EXTRACT"}) as news:
+        client = server.test_client()
+        one = client.post("/api/article-inspect", json={"url":"https://www.gov.uk/example","query":"Bicester march reporting"})
+        two = client.post("/api/article-inspect", json={"url":"https://www.oxfordmail.co.uk/story","query":"Bicester march reporting"})
+        assert one.status_code == two.status_code == 200
+        official.assert_called_once()
+        news.assert_called_once()
+
+def test_article_endpoint_rejects_bad_inputs():
+    client = server.test_client()
+    assert client.post("/api/article-inspect", json={"url":"http://example.org","query":"Bicester march reporting"}).status_code == 400
+    assert client.post("/api/article-inspect", json={"url":"https://www.gov.uk","query":"x"}).status_code == 400
