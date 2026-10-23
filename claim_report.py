@@ -6,7 +6,7 @@ def create_report(claim, sources=None, evidence=None):
     claim = " ".join(str(claim or "").split()[:120])
     parts = [
         "JOHN SMYTHE RESEARCH - PRELIMINARY WORKSHEET",
-        "STATUS: UNVERIFIED",
+        "STATUS: UNVERIFIED — NOT FOR RELIANCE AS A FACT-CHECK",
         "CLAIM",
         claim or "No claim supplied.",
         "WHAT WE FOUND",
@@ -15,6 +15,8 @@ def create_report(claim, sources=None, evidence=None):
         "User-provided excerpts require checking against the original source.",
         "EVIDENCE ASSESSMENT",
         "Not assessed. Search results do not establish truth or falsity.",
+        "IMPORTANT LIMITATION",
+        "No independent source-content verification has been performed. Do not quote this worksheet as proof or as a verified finding.",
         "CONCLUSION",
         "Check primary evidence before reaching a conclusion.",
         "SOURCES - RESEARCH LEADS ONLY",
