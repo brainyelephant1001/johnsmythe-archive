@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request, send_file
 from pypdf import PdfReader
 from docx import Document
 from claim_report import create_report
-from source_reader import inspect_source
+from source_reader import inspect_source, inspect_article
 from web_research import search_web
 
 claim_intake = Blueprint("claim_intake", __name__)
@@ -115,6 +115,24 @@ def investigation_search():
         result = search_web(query)
     except Exception:
         return jsonify(error="Wider-web search is temporarily unavailable."), 502
+    response = jsonify(result)
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+@claim_intake.post("/api/article-inspect")
+def article_inspect():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="Invalid article request."), 400
+    url, query = payload.get("url"), payload.get("query")
+    if not isinstance(url, str) or len(url) > 500 or not isinstance(query, str) or not 5 <= len(query) <= 500:
+        return jsonify(error="Provide article URL and research question."), 400
+    try:
+        result = inspect_article(url, query)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    except Exception:
+        return jsonify(error="Article unavailable; review the original link manually."), 502
     response = jsonify(result)
     response.headers["Cache-Control"] = "no-store"
     return response, 200
