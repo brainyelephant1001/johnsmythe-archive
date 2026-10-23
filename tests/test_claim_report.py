@@ -15,3 +15,9 @@ def test_search_lead_is_not_claim_verification():
     assert "possible leads" in report
     assert "no record has been checked" in report
     assert "UNVERIFIED" in report
+
+def test_excerpt_not_presented_as_verified():
+    report = create_report("A claim", evidence=["An article states something disputed."])
+    assert "Submitted excerpt (unverified)" in report
+    assert "require checking" in report
+    assert "UNVERIFIED" in report
