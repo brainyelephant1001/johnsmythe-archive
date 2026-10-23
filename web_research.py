@@ -21,7 +21,15 @@ def search_web(query, *, transport=urlopen):
     seen = set()
     for hit in data.get("web", {}).get("results", []):
         url = hit.get("url", "")
-        if not isinstance(url, str) or not url.startswith("https://") or url in seen:
+        from urllib.parse import urlsplit
+        if not isinstance(url, str) or url in seen:
+            continue
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.port not in (None, 443):
+                continue
+        except ValueError:
+            continue
             continue
         seen.add(url)
         results.append({"url": url[:500], "title": str(hit.get("title", ""))[:180],
