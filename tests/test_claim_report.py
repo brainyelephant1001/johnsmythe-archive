@@ -21,3 +21,10 @@ def test_excerpt_not_presented_as_verified():
     assert "Submitted excerpt (unverified)" in report
     assert "require checking" in report
     assert "UNVERIFIED" in report
+
+def test_no_verified_label_even_with_multiple_links():
+    report = create_report("A contested allegation", ["https://www.parliament.uk/"] * 5, ["A quoted passage"])
+    assert "STATUS: UNVERIFIED" in report
+    assert "NOT FOR RELIANCE AS A FACT-CHECK" in report
+    assert "Do not quote this worksheet as proof" in report
+    assert len(report.split()) <= 500
