@@ -5,6 +5,8 @@ This extracts candidate passages; it does NOT decide whether a claim is true.
 import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
+import ipaddress
+import socket
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 ALLOWED_HOSTS = {
@@ -62,3 +64,34 @@ def inspect_source(url, query, *, opener=None):
     hits = [s[:450] for s in sentences if len(s) >= 30 and any(t in s.lower() for t in terms)]
     return {"url": url, "passages": hits[:4], "characters_read": len(text),
             "assessment": "CANDIDATE PASSAGES ONLY — NOT VERIFIED"}
+
+# Allow listed article hosts only when resolved addresses are globally routable.
+# This prevents arbitrary URL input from reaching localhost or cloud metadata endpoints.
+ARTICLE_HOSTS = {"www.oxfordmail.co.uk", "oxfordmail.co.uk", "www.bbc.co.uk", "www.bbc.com", "www.theguardian.com", "www.independent.co.uk"}
+
+def is_readable_article(url):
+    try:
+        p = urlsplit(url)
+        if p.scheme != "https" or p.hostname not in ARTICLE_HOSTS or p.username or p.password or p.port not in (None, 443):
+            return False
+        return all(ipaddress.ip_address(item[4][0]).is_global for item in socket.getaddrinfo(p.hostname, 443, type=socket.SOCK_STREAM))
+    except (ValueError, OSError):
+        return False
+
+def inspect_article(url, query, *, opener=None):
+    if not is_readable_article(url):
+        raise ValueError("This publisher is not yet supported for safe article reading.")
+    opener = opener or build_opener(_NoRedirect)
+    with opener.open(Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; JohnSmytheResearch/0.1)"}), timeout=6) as res:
+        if "text/html" not in res.headers.get("Content-Type", ""):
+            raise ValueError("Article isn't available as HTML.")
+        raw = res.read(MAX_RESPONSE + 1)
+        if len(raw) > MAX_RESPONSE:
+            raise ValueError("Article exceeds safe extraction limit.")
+    parser = _Text()
+    parser.feed(raw.decode("utf-8", errors="replace"))
+    content = re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
+    terms = set(re.findall(r"[a-z]{5,}", query.lower())) - {"about","which","their","these","claim"}
+    fragments = re.split(r"(?<=[.!?])\\s+", content)
+    passages = [fragment[:450] for fragment in fragments if len(fragment) > 30 and sum(term in fragment.lower() for term in terms) >= 2]
+    return {"url":url,"passages":passages[:4],"characters_read":len(content),"assessment":"PUBLISHER TEXT EXTRACT — NOT INDEPENDENTLY VERIFIED"}
