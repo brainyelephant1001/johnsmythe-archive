@@ -8,6 +8,7 @@ from docx import Document
 from claim_report import create_report
 from source_reader import inspect_source, inspect_article, is_allowed
 from web_research import search_web
+from evidence_matrix import assess_passages
 
 claim_intake = Blueprint("claim_intake", __name__)
 MAX_BYTES = 5 * 1024 * 1024
@@ -134,5 +135,19 @@ def article_inspect():
     except Exception:
         return jsonify(error="Article unavailable; review the original link manually."), 502
     response = jsonify(result)
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+@claim_intake.post("/api/evidence-matrix")
+def evidence_matrix():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="Invalid evidence request."), 400
+    claim, records = payload.get("claim"), payload.get("records")
+    if not isinstance(claim, str) or not 5 <= len(claim) <= MAX_CHARS or not isinstance(records, list) or len(records) > 8:
+        return jsonify(error="Invalid claim or source count."), 400
+    if any(not isinstance(item, dict) or not isinstance(item.get("url"), str) or len(item["url"]) > 500 or not isinstance(item.get("passages"), list) or len(item["passages"]) > 4 or any(not isinstance(text, str) or len(text) > 450 for text in item["passages"]) for item in records):
+        return jsonify(error="Invalid evidence passages."), 400
+    response = jsonify(assess_passages(claim, records))
     response.headers["Cache-Control"] = "no-store"
     return response, 200
