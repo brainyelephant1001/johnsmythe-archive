@@ -33,7 +33,7 @@ def create_report(claim, sources=None, evidence=None):
     report = "\n\n".join(parts)
     if len(report.split()) > 500:
         # Always preserve the final result even when submitted text is long.
-        closing = "\\n\\nFINAL INVESTIGATION RESULT\\n\\nINSUFFICIENT EVIDENCE — NOT VERIFIED"
+        closing = "\n\nFINAL INVESTIGATION RESULT\n\nINSUFFICIENT EVIDENCE — NOT VERIFIED"
         prefix = " ".join(report.split()[:470])
         report = prefix + closing
     return report
