@@ -29,6 +29,10 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 from flask import Flask, jsonify, request, send_file, Response
+from collections import defaultdict, deque
+from threading import Lock
+from time import monotonic
+from werkzeug.middleware.proxy_fix import ProxyFix
 from report_export import word_report, pdf_report
 from paid_launch import paid_launch
 from usage_stats import usage_stats
@@ -60,6 +64,54 @@ server = Flask(__name__)
 server.config["JSON_SORT_KEYS"] = False
 server.register_blueprint(paid_launch)
 server.register_blueprint(usage_stats)
+
+# Only trust the single forwarded client address provided by Render's proxy.
+server.wsgi_app = ProxyFix(server.wsgi_app, x_for=1)
+
+# Lightweight best-effort rate limiting for the public, compute-intensive APIs.
+# Stored only in memory, never in Supabase, and resets on service restart.
+_request_windows = defaultdict(deque)
+_request_lock = Lock()
+_REQUEST_LIMITS = {
+    "/api/research": (12, 300),
+    "/api/feedback": (20, 300),
+}
+
+@server.before_request
+def limit_public_post_requests():
+    if request.method != "POST" or request.path not in _REQUEST_LIMITS:
+        return None
+    limit, window = _REQUEST_LIMITS[request.path]
+    now = monotonic()
+    identity = (request.remote_addr or "unknown", request.path)
+    with _request_lock:
+        # Remove expired entries; bound memory growth under scanner traffic.
+        if len(_request_windows) > 5000:
+            for key in list(_request_windows):
+                queue = _request_windows[key]
+                while queue and now - queue[0] >= 300:
+                    queue.popleft()
+                if not queue:
+                    del _request_windows[key]
+        queue = _request_windows[identity]
+        while queue and now - queue[0] >= window:
+            queue.popleft()
+        if len(queue) >= limit:
+            retry_after = max(1, int(window - (now - queue[0])) + 1)
+            response = jsonify({"error": "Too many requests. Please try again shortly."})
+            response.headers["Retry-After"] = str(retry_after)
+            response.headers["Cache-Control"] = "no-store"
+            return response, 429
+        queue.append(now)
+    return None
+
+@server.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    return response
+
 
 
 # Optional persistent tester records. Credentials live ONLY in Render environment.
