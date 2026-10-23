@@ -70,10 +70,15 @@ def claim_preview():
         return jsonify(error="Invalid report request."), 400
     claim = payload.get("claim")
     sources = payload.get("sources", [])
+    evidence = payload.get("evidence", [])
     if not isinstance(claim, str) or not claim.strip() or len(claim) > MAX_CHARS:
         return jsonify(error="Provide claim text up to 20,000 characters."), 400
     if not isinstance(sources, list) or len(sources) > 5 or any(not isinstance(v, str) or len(v) > 300 for v in sources):
         return jsonify(error="Supply no more than five short source links."), 400
-    response = jsonify(report=create_report(claim, sources))
+    if not isinstance(evidence, list) or len(evidence) > 5:
+        return jsonify(error="Maximum five excerpts."), 400
+    if any(not isinstance(v, str) or len(v) > 2000 for v in evidence):
+        return jsonify(error="Invalid evidence excerpt."), 400
+    response = jsonify(report=create_report(claim, sources, evidence))
     response.headers["Cache-Control"] = "no-store"
     return response, 200
