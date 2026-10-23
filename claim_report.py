@@ -6,7 +6,7 @@ def create_report(claim, sources=None, evidence=None):
     claim = " ".join(str(claim or "").split()[:120])
     parts = [
         "JOHN SMYTHE RESEARCH - PRELIMINARY WORKSHEET",
-        "PRELIMINARY INVESTIGATION — NOT FOR RELIANCE AS A FACT-CHECK",
+        "STATUS: UNVERIFIED — NOT FOR RELIANCE AS A FACT-CHECK",
         "CLAIM",
         claim or "No claim supplied.",
         "WHAT WE FOUND",
