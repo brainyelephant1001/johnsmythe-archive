@@ -23,3 +23,44 @@ def test_oversize_upload():
     client = server.test_client()
     response = client.post("/api/claim-extract", data={"file": (BytesIO(b"a" * (5 * 1024 * 1024 + 1)), "huge.txt")}, content_type="multipart/form-data")
     assert response.status_code == 413
+
+def test_pdf_extraction():
+    from reportlab.pdfgen import canvas
+    stream = BytesIO()
+    pdf = canvas.Canvas(stream)
+    pdf.drawString(50, 750, "Parliamentary claim test")
+    pdf.save()
+    stream.seek(0)
+    response = server.test_client().post("/api/claim-extract", data={"file": (stream, "claim.pdf")}, content_type="multipart/form-data")
+    assert response.status_code == 200
+    assert "Parliamentary claim test" in response.get_json()["text"]
+
+def test_docx_extraction():
+    from docx import Document
+    document = Document()
+    document.add_paragraph("Government source investigation")
+    stream = BytesIO()
+    document.save(stream)
+    stream.seek(0)
+    response = server.test_client().post("/api/claim-extract", data={"file": (stream, "claim.docx")}, content_type="multipart/form-data")
+    assert response.status_code == 200
+    assert "Government source investigation" in response.get_json()["text"]
+
+def test_invalid_pdf():
+    response = server.test_client().post("/api/claim-extract", data={"file": (BytesIO(b"not a pdf"), "claim.pdf")}, content_type="multipart/form-data")
+    assert response.status_code == 400
+
+def test_empty_scan_warning():
+    from reportlab.pdfgen import canvas
+    stream = BytesIO()
+    pdf = canvas.Canvas(stream)
+    pdf.showPage()
+    pdf.save()
+    stream.seek(0)
+    response = server.test_client().post("/api/claim-extract", data={"file": (stream, "empty.pdf")}, content_type="multipart/form-data")
+    assert response.status_code == 200
+    assert response.get_json()["warning"]
+
+def test_private_extracted_text_not_cached():
+    response = server.test_client().post("/api/claim-extract", data={"file": (BytesIO(b"Temporary content"), "note.txt")}, content_type="multipart/form-data")
+    assert response.headers["Cache-Control"] == "no-store"
