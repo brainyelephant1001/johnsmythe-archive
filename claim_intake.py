@@ -1,0 +1,55 @@
+"""Development preview of temporary text extraction; files are not persisted."""
+from io import BytesIO
+from pathlib import Path
+from flask import Blueprint, jsonify, request, send_file
+from pypdf import PdfReader
+from docx import Document
+
+claim_intake = Blueprint("claim_intake", __name__)
+MAX_BYTES = 5 * 1024 * 1024
+MAX_CHARS = 20000
+
+@claim_intake.get("/investigate")
+def claim_page():
+    return send_file(Path(__file__).with_name("claim-intake.html"))
+
+@claim_intake.post("/api/claim-extract")
+def extract_document():
+    if request.content_length and request.content_length > MAX_BYTES + 16384:
+        return jsonify(error="File exceeds the 5 MB maximum."), 413
+    item = request.files.get("file")
+    if item is None or not item.filename:
+        return jsonify(error="Select a document."), 400
+    ext = Path(item.filename).suffix.lower()
+    if ext not in (".txt", ".pdf", ".docx"):
+        return jsonify(error="Use TXT, PDF or DOCX. Images require manual transcription for now."), 415
+    data = item.stream.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        return jsonify(error="File exceeds the 5 MB maximum."), 413
+    try:
+        if ext == ".txt":
+            text = data.decode("utf-8-sig")
+        elif ext == ".pdf":
+            if not data.startswith(b"%PDF"):
+                return jsonify(error="Invalid PDF."), 400
+            reader = PdfReader(BytesIO(data), strict=False)
+            if reader.is_encrypted or len(reader.pages) > 40:
+                return jsonify(error="Encrypted PDFs and documents over 40 pages are not supported."), 400
+            text_parts = []
+            total = 0
+            for page in reader.pages:
+                part = (page.extract_text() or "")[:MAX_CHARS - total]
+                text_parts.append(part)
+                total += len(part)
+                if total >= MAX_CHARS:
+                    break
+            text = "\n\n".join(text_parts)
+        else:
+            if not data.startswith(b"PK"):
+                return jsonify(error="Invalid DOCX."), 400
+            document = Document(BytesIO(data))
+            text = "\n".join(p.text for p in document.paragraphs)[:MAX_CHARS]
+    except Exception:
+        return jsonify(error="Document could not be read. Try pasting its text instead."), 422
+    text = text[:MAX_CHARS].strip()
+    return jsonify(text=text, warning=("" if text else "No selectable text found. Scanned pages and pictures cannot be read in this version.")), 200
