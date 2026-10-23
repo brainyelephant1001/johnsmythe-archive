@@ -95,3 +95,13 @@ def test_document_endpoint_isolation():
     second = client.post("/api/claim-extract", data={"file": (BytesIO(b"PUBLIC-DOC-BETA"), "two.txt")}, content_type="multipart/form-data")
     assert first.status_code == second.status_code == 200
     assert "PRIVATE-DOC-ALPHA" not in second.get_json()["text"]
+
+def test_excerpt_preview():
+    client = server.test_client()
+    response = client.post('/api/claim-preview', json={'claim':'Sample claim','evidence':['Quoted passage']})
+    assert response.status_code == 200
+    assert 'Submitted excerpt (unverified)' in response.get_json()['report']
+
+def test_long_excerpt_rejected():
+    response = server.test_client().post('/api/claim-preview', json={'claim':'Sample claim','evidence':['x' * 2001]})
+    assert response.status_code == 400
