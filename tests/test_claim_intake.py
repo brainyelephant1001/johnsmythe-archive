@@ -64,3 +64,14 @@ def test_empty_scan_warning():
 def test_private_extracted_text_not_cached():
     response = server.test_client().post("/api/claim-extract", data={"file": (BytesIO(b"Temporary content"), "note.txt")}, content_type="multipart/form-data")
     assert response.headers["Cache-Control"] == "no-store"
+
+def test_preliminary_report_endpoint():
+    response = server.test_client().post("/api/claim-preview", json={"claim": "An allegation about public records", "sources": []})
+    assert response.status_code == 200
+    assert "UNVERIFIED" in response.get_json()["report"]
+    assert response.headers["Cache-Control"] == "no-store"
+
+def test_preliminary_report_rejects_invalid_inputs():
+    client = server.test_client()
+    assert client.post("/api/claim-preview", json={"claim": "", "sources": []}).status_code == 400
+    assert client.post("/api/claim-preview", json={"claim": "Allegation", "sources": ["a"] * 6}).status_code == 400
