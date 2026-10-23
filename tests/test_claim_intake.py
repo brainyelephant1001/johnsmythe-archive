@@ -75,3 +75,23 @@ def test_preliminary_report_rejects_invalid_inputs():
     client = server.test_client()
     assert client.post("/api/claim-preview", json={"claim": "", "sources": []}).status_code == 400
     assert client.post("/api/claim-preview", json={"claim": "Allegation", "sources": ["a"] * 6}).status_code == 400
+
+def test_submit_claim_after_document_extraction():
+    client = server.test_client()
+    extracted = client.post("/api/claim-extract", data={"file": (BytesIO(b"Claim about a parliamentary decision"), "sample.txt")}, content_type="multipart/form-data")
+    assert extracted.status_code == 200
+    text = extracted.get_json()["text"]
+    preview = client.post("/api/claim-preview", json={"claim": text, "sources": ["https://www.parliament.uk/"]})
+    assert preview.status_code == 200
+    result = preview.get_json()["report"]
+    assert "Claim about a parliamentary decision" in result
+    assert "https://www.parliament.uk/" in result
+    assert "UNVERIFIED" in result
+    assert len(result.split()) <= 500
+
+def test_document_endpoint_isolation():
+    client = server.test_client()
+    first = client.post("/api/claim-extract", data={"file": (BytesIO(b"PRIVATE-DOC-ALPHA"), "one.txt")}, content_type="multipart/form-data")
+    second = client.post("/api/claim-extract", data={"file": (BytesIO(b"PUBLIC-DOC-BETA"), "two.txt")}, content_type="multipart/form-data")
+    assert first.status_code == second.status_code == 200
+    assert "PRIVATE-DOC-ALPHA" not in second.get_json()["text"]
