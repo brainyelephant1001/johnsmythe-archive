@@ -37,3 +37,19 @@ The founder wishes John Smythe Research to continue operating after their death,
 - Implement non-transfer monitoring only once contacts, data handling and false-alert controls are agreed.
 
 No monitoring task, death-record lookup, recipient notification or transfer has been activated by this document.
+
+## Founder death inquiry — proposed private trigger
+A designated, authenticated successor contact may submit this exact question through a future restricted interface:
+
+"John Smythe Research: has the founder died? Initiate the succession verification procedure."
+
+This phrase is only a command to open a confidential human-reviewed case. It is NOT a password, proof of the requester's identity, evidence of death, or permission to disclose private records or transfer assets. The phrase must never be treated as a secret shared in public marketing.
+
+Workflow:
+1. Require authenticated successor-contact login and multifactor authentication, record a timestamp, and notify designated personal representatives without disclosing private account contents.
+2. Create a pending review case. Check documents supplied by a verified legal representative; public records can be supporting leads, not conclusive identity proof. Require identity matching and authoritative death documentation.
+3. Require independent confirmation of the representative's legal authority, the lawful ownership arrangement, the correct legal identity of the intended recipient, and the recipient's express acceptance.
+4. Produce a reviewable transfer checklist and instructions to the authorised executor or company officers. **No automatic asset transfers, credential releases, administrator changes, DNS moves, or private repository sharing.**
+5. Only verified, authorised humans make legally operative transfer decisions using provider-specific processes. Maintain a complete audit trail and allow mistaken reports to be stopped or challenged.
+
+The future application must show clear states such as REQUEST RECEIVED, DOCUMENTATION PENDING, HUMAN REVIEW, AUTHORISED TRANSFER IN PROGRESS, COMPLETED or REJECTED. It must never display "ownership transferred" based on an AI conclusion or public web search alone.
