@@ -151,3 +151,10 @@ def test_qualification_flags_displayed_in_comparison_view():
     page = server.test_client().get('/investigate').get_data(as_text=True)
     assert 'Check omitted qualifiers:' in page
     assert 'possible_omitted_qualifications' in page
+
+
+def test_auto_investigation_distinguishes_empty_search_from_completed_review():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "No independent sources found. This is an unverified claim preview" in page
+    assert "The claim remains UNVERIFIED" in page
+    assert "PASSAGE TRACE (TEXT NOT AUTHENTICATED)" in page
