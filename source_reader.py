@@ -15,6 +15,7 @@ ALLOWED_HOSTS = {
     "api.parliament.uk", "ons.gov.uk", "www.ons.gov.uk",
 }
 MAX_RESPONSE = 250_000
+MAX_ARTICLE_RESPONSE = 1_500_000  # Bounded article HTML; scripts often dominate publisher pages.
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -85,13 +86,18 @@ def inspect_article(url, query, *, opener=None):
     with opener.open(Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; JohnSmytheResearch/0.1)"}), timeout=6) as res:
         if "text/html" not in res.headers.get("Content-Type", ""):
             raise ValueError("Article isn't available as HTML.")
-        raw = res.read(MAX_RESPONSE + 1)
-        if len(raw) > MAX_RESPONSE:
-            raise ValueError("Article exceeds safe extraction limit.")
+        # Never read an unbounded publisher page into memory. A large page can
+        # still provide candidate text, but must be marked as partially read.
+        raw = res.read(MAX_ARTICLE_RESPONSE + 1)
+        truncated = len(raw) > MAX_ARTICLE_RESPONSE
+        raw = raw[:MAX_ARTICLE_RESPONSE]
     parser = _Text()
     parser.feed(raw.decode("utf-8", errors="replace"))
     content = re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
-    terms = set(re.findall(r"[a-z]{5,}", query.lower())) - {"about","which","their","these","claim"}
+    terms = set(re.findall(r"[a-z]{5,}", query.lower())) - {"about", "which", "their", "these", "claim"}
     fragments = re.split(r"(?<=[.!?])\\s+", content)
     passages = [fragment[:450] for fragment in fragments if len(fragment) > 30 and sum(term in fragment.lower() for term in terms) >= 2]
-    return {"url":url,"passages":passages[:4],"characters_read":len(content),"assessment":"PUBLISHER TEXT EXTRACT — NOT INDEPENDENTLY VERIFIED"}
+    return {"url": url, "passages": passages[:4], "characters_read": len(content),
+            "truncated": truncated,
+            "assessment": ("PARTIAL PUBLISHER TEXT EXTRACT — NOT INDEPENDENTLY VERIFIED"
+                           if truncated else "PUBLISHER TEXT EXTRACT — NOT INDEPENDENTLY VERIFIED")}
