@@ -242,3 +242,20 @@ def test_zero_search_results_finish_with_unverified_statement_report():
     assert "throw Error('No independent sources found." not in page
     assert "records:inspectedRecords" in page
     assert "report=await fetch('/api/claim-preview'" in page
+
+
+def test_default_web_search_is_short_and_removes_urls():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "function conciseSearchQuestion(raw)" in page
+    assert "slice(0,28).join(' ').slice(0,220)" in page
+    assert "conciseSearchQuestion(claim)" in page
+    assert "conciseSearchQuestion(content)" in page
+    assert "||claim.replace(/https?" not in page
+
+
+def test_clear_button_resets_inspected_sources_and_claim_check_ui():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    clear = page.split("$('clear').addEventListener('click'")[1]
+    assert "inspectedRecords=[]" in clear
+    assert "$('claimChecksList').replaceChildren()" in clear
+    assert "$('comparisonResult').textContent=''" in clear
