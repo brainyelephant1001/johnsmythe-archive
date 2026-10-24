@@ -30,7 +30,17 @@ def create_plain_summary(claim, sources=None, inspected=None):
             if host not in publishers:
                 publishers.append(host)
             passages = [p.strip() for p in record["passages"] if isinstance(p, str) and p.strip()]
-            counts.update(_reported_fatalities(" ".join(passages)))
+            for passage in passages:
+                # A multi-day or multi-attack total must not be compared with
+                # the Saturday airport attack's death toll.
+                broad_scope = re.search(
+                    r"\b(?:over (?:recent|several|the past) days|in (?:multiple|several|airport) attacks"
+                    r"|across (?:several|multiple) attacks|in recent attacks"
+                    r"|over the (?:past|last) \d+ days)\b",
+                    passage.lower(),
+                )
+                if not broad_scope:
+                    counts.update(_reported_fatalities(passage))
             if passages and len(source_samples) < 2:
                 sample = re.sub(r"\s+", " ", passages[0])
                 if len(sample) > 165:
