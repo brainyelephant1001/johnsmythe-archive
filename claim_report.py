@@ -1,4 +1,5 @@
 """Generate an explicitly unverified, short research worksheet."""
+from evidence_matrix import assess_passages
 
 def create_report(claim, sources=None, evidence=None, inspected=None):
     sources = list(sources or [])[:5]
@@ -35,6 +36,14 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
                 for passage in passages[:2]:
                     if isinstance(passage, str):
                         parts.append("Extracted text (not validated): " + " ".join(passage.split()[:55]))
+    if inspected:
+        assessment = assess_passages(claim, inspected)
+        parts.append("SOURCE QUALIFICATIONS FOR REVIEW")
+        for source_assessment in assessment["sources"]:
+            qualifiers = source_assessment.get("possible_omitted_qualifications", [])
+            if qualifiers:
+                parts.append(source_assessment["url"][:180] + ": Check whether the claim omits " + ", ".join(qualifiers) + " wording.")
+        parts.append("These are language-based review prompts, not findings of falsehood or intent.")
     parts.extend(str(source)[:250] for source in sources)
     if not sources:
         parts.append("None.")
