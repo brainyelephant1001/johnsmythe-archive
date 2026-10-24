@@ -35,3 +35,14 @@ def test_similar_but_not_identical_passages_are_review_flags():
     assert result["similar_passages_flagged"] == 1
     assert result["sources"][1]["possible_reworded_duplicates"] == 1
     assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
+
+
+def test_domains_are_counted_separately_from_pages():
+    result = assess_passages("Bicester march reporting", [
+        {"url":"https://www.oxfordmail.co.uk/one","passages":[]},
+        {"url":"https://oxfordmail.co.uk/two","passages":[]},
+        {"url":"https://www.bbc.co.uk/three","passages":[]},
+    ])
+    assert result["distinct_domains_reviewed"] == 2
+    assert result["extra_pages_on_existing_domains"] == 1
+    assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
