@@ -49,8 +49,15 @@ def test_report_flags_missing_qualifications_without_declaring_falsehood():
 
 
 def test_report_distinguishes_allegation_from_court_finding():
-    report = create_report('A disputed accusation about an individual')
+    report = create_report('An allegation in a court proceeding')
     assert 'EVIDENCE CLASSIFICATION' in report
     assert 'procedural request, not guilt' in report
     assert 'not authenticated automatically' in report
     assert report.strip().endswith('INSUFFICIENT EVIDENCE — NOT VERIFIED')
+
+
+def test_unrelated_reports_do_not_include_criminal_court_warning():
+    report = create_report('Council proposes a new housing scheme')
+    assert 'EVIDENCE CLASSIFICATION' in report
+    assert 'court attendance notice' not in report.lower()
+    assert 'verified records' in report
