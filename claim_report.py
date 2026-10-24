@@ -1,5 +1,43 @@
-"""Generate an explicitly unverified, short research worksheet."""
+"""Generate reader-friendly summaries and a detailed, unverified worksheet."""
+import re
+from urllib.parse import urlsplit
 from evidence_matrix import assess_passages
+
+def create_plain_summary(claim, sources=None, inspected=None):
+    """Short, source-attributed overview; never infer that keyword matches prove a claim."""
+    sources = list(sources or [])[:8]
+    inspected = [r for r in (inspected or [])[:3] if isinstance(r, dict) and r.get("passages")]
+    if inspected:
+        publishers = []
+        for record in inspected:
+            host = (urlsplit(str(record.get("url", ""))).hostname or "unknown source").removeprefix("www.")
+            if host not in publishers:
+                publishers.append(host)
+        found = "John read relevant text from " + ", ".join(publishers) + "."
+        status = "The articles discuss the claim, but that does not by itself prove every detail."
+        actions = "Check original statements and any later updates."
+        # Surface only explicit differences in reported fatality counts;
+        # never assume that differing counts are simultaneous or contradictory.
+        texts = " ".join(str(p) for r in inspected for p in r.get("passages", []) if isinstance(p, str))
+        counts = sorted(set(re.findall(r"\\b(?:1[0-9]|[2-9][0-9])\\s+(?:people\\s+)?(?:killed|deaths)\\b", texts.lower())))
+        if len(counts) > 1:
+            actions = "The extracts mention different death figures; check when each report was updated. " + actions
+    elif sources:
+        found = "John found search links, but could not read relevant article text."
+        status = "The claim has not been checked against source content."
+        actions = "Open the original links and seek direct evidence."
+    else:
+        found = "No source articles have been checked yet."
+        status = "The claim remains unchecked."
+        actions = "Search for original reporting and supporting records."
+    return "\\n\\n".join([
+        "JOHN SMYTHE — QUICK RESULT",
+        "STATUS: NOT VERIFIED",
+        "WHAT JOHN FOUND\\n" + found,
+        "WHAT IT MEANS\\n" + status,
+        "WHAT TO CHECK NEXT\\n" + actions,
+        "This is a research summary, not a fact-check verdict. Full sources and extracts are available below."
+    ])
 
 def create_report(claim, sources=None, evidence=None, inspected=None):
     sources = list(sources or [])[:5]
