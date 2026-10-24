@@ -92,7 +92,8 @@ def test_quick_summary_is_plain_english_and_flags_changed_figures():
     result = create_plain_summary("12 people died in Riyadh", inspected=inspected)
     assert "WHAT JOHN FOUND" in result
     assert "bbc.com" in result and "theguardian.com" in result
-    assert "different death figures" in result
+    assert "12 and 13 deaths" in result
+    assert "not a contradiction" in result
     assert result.count("NOT VERIFIED") == 1
     assert len(result.split()) <= 110
 
