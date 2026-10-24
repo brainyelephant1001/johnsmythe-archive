@@ -46,3 +46,10 @@ def test_domains_are_counted_separately_from_pages():
     assert result["distinct_domains_reviewed"] == 2
     assert result["extra_pages_on_existing_domains"] == 1
     assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
+
+
+def test_qualifier_omission_is_review_flag_not_verdict():
+    result = assess_passages("Government confirms 50000 homes", [{"url":"https://www.gov.uk/example", "passages":["The government proposed up to 50000 homes subject to approval."]}])
+    assert "proposal" in result["sources"][0]["possible_omitted_qualifications"]
+    assert "uncertainty" in result["sources"][0]["possible_omitted_qualifications"]
+    assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
