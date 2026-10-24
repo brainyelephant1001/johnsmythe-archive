@@ -28,6 +28,7 @@ def assess_passages(claim, records):
         if not isinstance(passages, list):
             passages = []
         overlap = set()
+        passage_trail = []
         duplicates_here = 0
         near_duplicates_here = 0
         for passage in passages:
@@ -44,9 +45,19 @@ def assess_passages(claim, records):
                         near_duplicate_passages += 1
                     passage_fingerprints.add(fingerprint)
                     prior_texts.append(fingerprint)
-        for passage in passages:
+        for passage_index, passage in enumerate(passages):
             if isinstance(passage, str):
-                overlap |= terms & set(re.findall(r"[a-z]{4,}", passage.lower()))
+                matching = sorted(terms & set(re.findall(r"[a-z]{4,}", passage.lower())))
+                overlap.update(matching)
+                passage_trail.append({
+                    "passage_number": passage_index + 1,
+                    "excerpt": passage.strip(),
+                    "matching_terms": matching[:8],
+                    "qualification_flags": qualification_flags(passage),
+                    "assessment": ("TOPICALLY RELATED — NOT PROOF" if len(matching) >= 2
+                                   else "RETRIEVED TEXT — RELATION NOT ESTABLISHED"),
+                    "provenance": "SUBMITTED SOURCE TEXT — AUTHENTICITY NOT VERIFIED"
+                })
         if passages and len(overlap) >= 2:
             status = "RELATED PASSAGES FOUND — CLAIM NOT VERIFIED"
             publishers.add(host)
@@ -59,9 +70,11 @@ def assess_passages(claim, records):
         assessed.append({"url": url, "publisher": host, "status": status,
                          "possible_omitted_qualifications": missing_flags,
                          "matching_terms": sorted(overlap)[:8],
+                         "passage_trail": passage_trail,
                          "duplicate_passages": duplicates_here,
                          "possible_reworded_duplicates": near_duplicates_here})
     return {"sources": assessed,
+            "passage_trail_limitations": "Excerpts are supplied by the caller. This endpoint does not fetch or authenticate the cited webpage, confirm complete context, or determine whether a passage supports or contradicts the proposition.",
             "qualification_review": "Compare original source wording with claims, especially proposed versus confirmed events.", "publishers_with_related_text": len(publishers),
             "distinct_domains_reviewed": len(set(source_domains)),
             "extra_pages_on_existing_domains": len(source_domains) - len(set(source_domains)),
