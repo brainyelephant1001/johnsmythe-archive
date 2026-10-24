@@ -20,7 +20,7 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
         "EVIDENCE ASSESSMENT",
         "Related passages have been supplied for review, but they have not been independently authenticated or evaluated for factual support." if inspected else "Not assessed. Search results do not establish truth or falsity.",
         "IMPORTANT LIMITATION",
-        "No independent source-content verification has been performed. Do not quote this worksheet as proof or as a verified finding.",
+        ("Publisher pages were retrieved, but their statements have not been corroborated against primary records. Do not quote this worksheet as proof or as a verified finding." if inspected else "No independent source-content verification has been performed. Do not quote this worksheet as proof or as a verified finding."),
         "CONCLUSION",
         "Check primary evidence before reaching a conclusion.",
         "SOURCES - RESEARCH LEADS ONLY",
