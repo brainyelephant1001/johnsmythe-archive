@@ -79,6 +79,9 @@ _REQUEST_LIMITS = {
     "/api/investigation-search": (10, 300),
     "/api/source-inspect": (10, 300),
     "/api/article-inspect": (10, 300),
+    "/api/evidence-matrix": (20, 300),
+    "/api/claim-preview": (20, 300),
+    "/api/claim-extract": (12, 300),
     "/api/feedback": (20, 300),
 }
 
