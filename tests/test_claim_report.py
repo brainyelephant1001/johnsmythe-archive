@@ -93,7 +93,7 @@ def test_quick_summary_is_plain_english_and_flags_changed_figures():
     assert "WHAT JOHN FOUND" in result
     assert "bbc.com" in result and "theguardian.com" in result
     assert "12 and 13 deaths" in result
-    assert "not a contradiction" in result
+    assert "Figures may have changed" in result
     assert result.count("NOT VERIFIED") == 1
     assert len(result.split()) <= 110
 
@@ -103,3 +103,17 @@ def test_quick_summary_explains_when_no_sources_read():
     result = create_plain_summary("A claim", sources=["https://www.bbc.com/news/a"])
     assert "could not read relevant article text" in result
     assert "NOT VERIFIED" in result
+
+
+def test_quick_summary_attributes_reporting_and_understands_passive_death_counts():
+    from claim_report import create_plain_summary
+    sources = [
+        {"url": "https://www.independent.co.uk/story", "passages": ["At least 12 people were killed after the airport attack."]},
+        {"url": "https://www.theguardian.com/story", "passages": ["A subsequent report said 13 people were killed at the airport."]},
+    ]
+    result = create_plain_summary("12 killed at airport", inspected=sources)
+    assert "independent.co.uk reports:" in result
+    assert "theguardian.com reports:" in result
+    assert "12 and 13 deaths" in result
+    assert "❔ NOT VERIFIED" in result
+    assert len(result.split()) <= 140
