@@ -8,6 +8,8 @@ def assess_passages(claim, records):
     terms = set(re.findall(r"[a-z]{4,}", claim.lower())) - STOP
     assessed = []
     publishers = set()
+    passage_fingerprints = set()
+    duplicate_passages = 0
     for item in records[:8]:
         url = str(item.get("url", ""))
         hostname = urlsplit(url).hostname or ""
@@ -16,6 +18,17 @@ def assess_passages(claim, records):
         if not isinstance(passages, list):
             passages = []
         overlap = set()
+        duplicates_here = 0
+        for passage in passages:
+            if not isinstance(passage, str):
+                continue
+            fingerprint = " ".join(re.findall(r"[a-z0-9]+", passage.lower()))
+            if len(fingerprint) >= 30:
+                if fingerprint in passage_fingerprints:
+                    duplicates_here += 1
+                    duplicate_passages += 1
+                else:
+                    passage_fingerprints.add(fingerprint)
         for passage in passages:
             if isinstance(passage, str):
                 overlap |= terms & set(re.findall(r"[a-z]{4,}", passage.lower()))
@@ -27,7 +40,10 @@ def assess_passages(claim, records):
         else:
             status = "NO MATCHING PASSAGES"
         assessed.append({"url": url, "publisher": host, "status": status,
-                         "matching_terms": sorted(overlap)[:8]})
+                         "matching_terms": sorted(overlap)[:8],
+                         "duplicate_passages": duplicates_here})
     return {"sources": assessed, "publishers_with_related_text": len(publishers),
+            "identical_passages_repeated": duplicate_passages,
+            "publisher_count_is_not_independent_confirmation": True,
             "final_result": "INSUFFICIENT EVIDENCE — NOT VERIFIED",
-            "explanation": "Matching vocabulary does not prove a claim or establish independent corroboration."}
+            "explanation": "Matching vocabulary and different domains do not prove a claim. Identical passages may be copied or syndicated; even different wording can derive from the same original source."}
