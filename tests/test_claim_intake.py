@@ -327,3 +327,24 @@ def test_beta_legend_marks_green_red_verdicts_as_inactive():
     assert "green-tick and red-cross labels explain future evidence classifications" in page
     assert "they are not active verdicts" in page
     assert "Source matches do not establish truth or falsehood" in page
+
+
+def test_submitted_original_link_is_identified_as_uninspected():
+    client = server.test_client()
+    response = client.post("/api/claim-preview", json={
+        "claim":"Some claim worth examining about an airport.",
+        "sources":[],
+        "original_url":"https://youtu.be/0gm4wen2XE4",
+        "inspected": []
+    })
+    assert response.status_code == 200
+    worksheet = response.get_json()["report"]
+    assert "ORIGINAL LINK SUPPLIED BY USER" in worksheet
+    assert "https://youtu.be/0gm4wen2XE4" in worksheet
+    assert "has not been inspected or authenticated" in worksheet
+
+
+def test_research_warning_clearly_distinguishes_research_from_fact_verdict():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "Automated research and cautious statement matching are available" in page
+    assert "original_url:$('source').value.trim()" in page
