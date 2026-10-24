@@ -244,6 +244,9 @@ def export_report(format_name):
 
 @server.post("/api/research")
 def research():
+    # Temporary maintenance pause: also blocks older tabs and direct requests.
+    return jsonify({"error": "Search is temporarily unavailable while we fix bugs. Normal service will resume shortly..."}), 503
+
 
     data = request.get_json(silent=True)
 
