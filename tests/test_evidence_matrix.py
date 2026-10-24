@@ -114,3 +114,35 @@ def test_same_day_event_outweighs_later_unrelated_attack():
     assert other and other[0]["context_warnings"]
     assert leads[0]["context_warnings"] == []
     assert all(x.get("context_warnings") is not None for x in leads)
+
+
+def test_statement_relation_is_descriptive_not_a_truth_verdict():
+    missing = assess_passages("Council approved 100 new houses in Bicester.", [])
+    assert missing["claim_checks"][0]["source_relation"] == "NO RELATED PASSAGE FOUND"
+    assert "not evidence the claim is false" in missing["claim_checks"][0]["note"]
+
+    related = assess_passages("Airport attack killed 12 people on Saturday.", [
+        {"url":"https://www.bbc.com/news/test", "passages":[
+            "The airport attack killed 12 people on Saturday, authorities reported."
+        ]}
+    ])
+    assert related["claim_checks"][0]["source_relation"] == "RELATED REPORTING FOUND"
+    assert related["claim_checks"][0]["status"] == "❔ NOT ESTABLISHED"
+
+    other_day = assess_passages("Airport attack killed 12 people on Saturday.", [
+        {"url":"https://www.bbc.com/news/test", "passages":[
+            "The airport attack killed 12 people on Sunday, authorities reported."
+        ]}
+    ])
+    assert other_day["claim_checks"][0]["source_relation"] == "POSSIBLE CONTEXT MISMATCH"
+    assert other_day["claim_checks"][0]["status"] == "❔ NOT ESTABLISHED"
+
+
+def test_statement_number_unmatched_is_not_marked_false():
+    outcome = assess_passages("Airport attack killed 12 people Saturday.", [
+        {"url":"https://www.bbc.com/news/test", "passages":[
+            "The airport attack killed 13 people Saturday."
+        ]}
+    ])
+    assert outcome["claim_checks"][0]["source_relation"] == "FIGURES NOT MATCHED"
+    assert outcome["claim_checks"][0]["status"] == "❔ NOT ESTABLISHED"
