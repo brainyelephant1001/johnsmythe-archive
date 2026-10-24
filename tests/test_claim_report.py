@@ -61,3 +61,10 @@ def test_unrelated_reports_do_not_include_criminal_court_warning():
     assert 'EVIDENCE CLASSIFICATION' in report
     assert 'court attendance notice' not in report.lower()
     assert 'verified records' in report
+
+
+def test_retrieved_passages_not_misdescribed_as_unread_records():
+    report = create_report('A claim about a published policy', sources=['https://www.gov.uk/test'], inspected=[{'url':'https://www.gov.uk/test','passages':['A relevant source passage was retrieved.']}])
+    assert 'Retrieved passages are listed below for review' in report
+    assert 'no record has been checked' not in report
+    assert report.strip().endswith('INSUFFICIENT EVIDENCE — NOT VERIFIED')
