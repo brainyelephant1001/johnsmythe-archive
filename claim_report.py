@@ -64,7 +64,7 @@ def create_plain_summary(claim, sources=None, inspected=None):
     lines.append("Full source extracts are available in the detailed evidence section.")
     return "\n\n".join(lines)
 
-def create_report(claim, sources=None, evidence=None, inspected=None):
+def create_report(claim, sources=None, evidence=None, inspected=None, original_url=""):
     sources = list(sources or [])[:5]
     evidence = list(evidence or [])[:5]
     inspected = list(inspected or [])[:3]
@@ -90,6 +90,8 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
         ("Publisher pages were retrieved, but their statements have not been corroborated against primary records. Do not quote this worksheet as proof or as a verified finding." if inspected else "No independent source-content verification has been performed. Do not quote this worksheet as proof or as a verified finding."),
         "CONCLUSION",
         "Check primary evidence before reaching a conclusion.",
+        "ORIGINAL LINK SUPPLIED BY USER",
+        ((str(original_url)[:300] + " — Submitted link only; this address has not been inspected or authenticated by this report.") if original_url else "Not supplied."),
         "SOURCES - RESEARCH LEADS ONLY",
     ]
     # A source URL is a research lead, not evidence of a claim's accuracy.
