@@ -117,3 +117,21 @@ def test_quick_summary_attributes_reporting_and_understands_passive_death_counts
     assert "12 and 13 deaths" in result
     assert "❔ NOT VERIFIED" in result
     assert len(result.split()) <= 140
+
+
+def test_multi_day_total_not_compared_with_single_airport_attack():
+    from claim_report import create_plain_summary
+    sources = [
+        {"url": "https://www.independent.co.uk/example", "passages": [
+            "At least 12 people were killed in a strike on the Riyadh airport on Saturday.",
+            "At least 18 people were killed in airport attacks over recent days."
+        ]},
+        {"url": "https://www.theguardian.com/example", "passages": [
+            "The attack on Saturday killed 13 people at the airport."
+        ]},
+    ]
+    result = create_plain_summary("12 people killed Saturday at Riyadh airport", inspected=sources)
+    assert "12 and 13 deaths" in result
+    assert "18 deaths" not in result
+    assert "12 and 13 and 18" not in result
+    assert "❔ NOT VERIFIED" in result
