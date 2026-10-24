@@ -121,3 +121,12 @@ def test_article_endpoint_rejects_bad_inputs():
     client = server.test_client()
     assert client.post("/api/article-inspect", json={"url":"http://example.org","query":"Bicester march reporting"}).status_code == 400
     assert client.post("/api/article-inspect", json={"url":"https://www.gov.uk","query":"x"}).status_code == 400
+
+
+def test_draft_save_resume_controls_present():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert 'id="saveDraft"' in page
+    assert 'id="resumeDraft"' in page
+    assert "localStorage.setItem(DRAFT_KEY" in page
+    assert "localStorage.removeItem(DRAFT_KEY" in page
+    assert "Uploaded files are not saved" in page
