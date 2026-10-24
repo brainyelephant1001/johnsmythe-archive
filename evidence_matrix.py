@@ -9,6 +9,7 @@ def assess_passages(claim, records):
     terms = set(re.findall(r"[a-z]{4,}", claim.lower())) - STOP
     assessed = []
     publishers = set()
+    source_domains = []
     passage_fingerprints = set()
     prior_texts = []
     near_duplicate_passages = 0
@@ -17,6 +18,7 @@ def assess_passages(claim, records):
         url = str(item.get("url", ""))
         hostname = urlsplit(url).hostname or ""
         host = hostname.lower().removeprefix("www.")
+        source_domains.append(host)
         passages = item.get("passages", [])
         if not isinstance(passages, list):
             passages = []
@@ -52,6 +54,8 @@ def assess_passages(claim, records):
                          "duplicate_passages": duplicates_here,
                          "possible_reworded_duplicates": near_duplicates_here})
     return {"sources": assessed, "publishers_with_related_text": len(publishers),
+            "distinct_domains_reviewed": len(set(source_domains)),
+            "extra_pages_on_existing_domains": len(source_domains) - len(set(source_domains)),
             "identical_passages_repeated": duplicate_passages,
             "similar_passages_flagged": near_duplicate_passages,
             "publisher_count_is_not_independent_confirmation": True,
