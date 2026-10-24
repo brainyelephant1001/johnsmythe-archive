@@ -46,3 +46,11 @@ def test_report_flags_missing_qualifications_without_declaring_falsehood():
     assert "Check whether the claim omits" in report
     assert "not findings of falsehood" in report
     assert report.strip().endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
+
+
+def test_report_distinguishes_allegation_from_court_finding():
+    report = create_report('A disputed accusation about an individual')
+    assert 'EVIDENCE CLASSIFICATION' in report
+    assert 'procedural request, not guilt' in report
+    assert 'not authenticated automatically' in report
+    assert report.strip().endswith('INSUFFICIENT EVIDENCE — NOT VERIFIED')
