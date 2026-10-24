@@ -306,8 +306,8 @@ footer {
 
 <main>
 <section aria-labelledby="service-notice-title" style="background:#fff3cd;color:#513c06;border:2px solid #b77900;border-radius:10px;padding:20px;margin-bottom:22px">
-<h2 id="service-notice-title" style="margin:0 0 8px;font-family:inherit;font-size:21px">⚠ Service notice: bugs under investigation</h2>
-<p style="color:inherit;margin:0">John Smythe is currently being checked for bugs and may produce incorrect, incomplete or irrelevant results. Please check all findings against the original sources before relying on or sharing them. Thank you for your patience while we work on fixes.</p>
+<h2 id="service-notice-title" style="margin:0 0 8px;font-family:inherit;font-size:21px">Normal service will resume shortly...</h2>
+<p style="color:inherit;margin:0">Search is temporarily unavailable while we fix bugs that may produce incorrect or irrelevant results. Thank you for your patience.</p>
 </section>
 
 
@@ -323,17 +323,16 @@ footer {
 
 <form id="researchForm" class="search">
 
-<input id="question" type="search" required maxlength="500"
+<input id="question" disabled aria-describedby="service-notice-title" style="background:#e5e7eb;color:#6b7280;cursor:not-allowed" type="search" required maxlength="500"
 
-placeholder="Enter a research question">
+placeholder="Search temporarily unavailable">
 
-<button id="searchButton" type="submit">Start research</button>
+<button id="searchButton" disabled style="background:#6b7280;cursor:not-allowed" type="submit">Start research</button>
 
 </form>
 <p class="search-time-notice">
   ⏱️ <strong>Research processing time:</strong>
-  Research times vary with official-source response times. Please keep this page open while
-  your research is being prepared.
+  Searches are paused during maintenance.
 </p>
 
 
