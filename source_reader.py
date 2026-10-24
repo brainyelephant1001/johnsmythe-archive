@@ -79,6 +79,72 @@ def is_readable_article(url):
     except (ValueError, OSError):
         return False
 
+
+class _ArticleText(HTMLParser):
+    """Extract coherent article blocks rather than flattening the navigation."""
+    SKIP = {"script", "style", "noscript", "nav", "footer", "header", "aside", "button", "form", "svg"}
+    BLOCKS = {"p", "h1", "h2", "h3"}
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.skipped = []
+        self.block_depth = 0
+        self.current = []
+        self.blocks = []
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.skipped.append(tag)
+        if tag in self.BLOCKS and not self.skipped:
+            if not self.block_depth:
+                self.current = []
+            self.block_depth += 1
+    def handle_endtag(self, tag):
+        if tag in self.BLOCKS and self.block_depth and not self.skipped:
+            self.block_depth -= 1
+            if not self.block_depth:
+                block = re.sub(r"\s+", " ", " ".join(self.current)).strip()
+                if block:
+                    self.blocks.append(block[:1600])
+                self.current = []
+        if tag in self.SKIP and tag in self.skipped:
+            self.skipped.remove(tag)
+    def handle_data(self, value):
+        if self.block_depth and not self.skipped:
+            self.current.append(value)
+
+ARTICLE_BOILERPLATE = (
+    "skip to content", "accessibility help", "your account",
+    "thank you for registering", "please refresh the page",
+    "open full menu", "become an independent member",
+    "want to bookmark", "subscribe to", "cookie settings",
+    "go to comments", "removed from bookmarks", "bbc homepage",
+)
+
+def _article_passages(raw, query):
+    parser = _ArticleText()
+    parser.feed(raw.decode("utf-8", errors="replace"))
+    terms = set(re.findall(r"[a-z]{5,}", query.lower())) - {
+        "about", "which", "their", "these", "claim", "reportedly",
+        "after", "before", "people", "source", "original",
+    }
+    candidates = []
+    seen = set()
+    for block in parser.blocks:
+        if any(phrase in block.lower() for phrase in ARTICLE_BOILERPLATE):
+            continue
+        for fragment in re.split(r"(?<=[.!?])\s+", block):
+            fragment = fragment.strip()
+            if not 30 <= len(fragment) <= 1500:
+                continue
+            matches = terms & set(re.findall(r"[a-z]{5,}", fragment.lower()))
+            if len(matches) < 2:
+                continue
+            key = re.sub(r"\W+", " ", fragment.lower()).strip()
+            if key not in seen:
+                seen.add(key)
+                candidates.append((len(matches), fragment[:450]))
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    return [fragment for _, fragment in candidates[:4]], sum(map(len, parser.blocks))
+
 def inspect_article(url, query, *, opener=None):
     if not is_readable_article(url):
         raise ValueError("This publisher is not yet supported for safe article reading.")
@@ -91,13 +157,8 @@ def inspect_article(url, query, *, opener=None):
         raw = res.read(MAX_ARTICLE_RESPONSE + 1)
         truncated = len(raw) > MAX_ARTICLE_RESPONSE
         raw = raw[:MAX_ARTICLE_RESPONSE]
-    parser = _Text()
-    parser.feed(raw.decode("utf-8", errors="replace"))
-    content = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
-    terms = set(re.findall(r"[a-z]{5,}", query.lower())) - {"about", "which", "their", "these", "claim"}
-    fragments = re.split(r"(?<=[.!?])\s+", content)
-    passages = [fragment[:450] for fragment in fragments if len(fragment) > 30 and sum(term in fragment.lower() for term in terms) >= 2]
-    return {"url": url, "passages": passages[:4], "characters_read": len(content),
+    passages, characters_read = _article_passages(raw, query)
+    return {"url": url, "passages": passages, "characters_read": characters_read,
             "truncated": truncated,
             "assessment": ("PARTIAL PUBLISHER TEXT EXTRACT — NOT INDEPENDENTLY VERIFIED"
                            if truncated else "PUBLISHER TEXT EXTRACT — NOT INDEPENDENTLY VERIFIED")}
