@@ -1,5 +1,6 @@
 """Conservative evidence matrix: topical overlap is not factual corroboration."""
 import re
+from difflib import SequenceMatcher
 from urllib.parse import urlsplit
 
 STOP = {"about", "there", "their", "which", "would", "could", "should", "these", "those", "from", "with", "that", "this", "claim", "report"}
@@ -9,6 +10,8 @@ def assess_passages(claim, records):
     assessed = []
     publishers = set()
     passage_fingerprints = set()
+    prior_texts = []
+    near_duplicate_passages = 0
     duplicate_passages = 0
     for item in records[:8]:
         url = str(item.get("url", ""))
@@ -19,6 +22,7 @@ def assess_passages(claim, records):
             passages = []
         overlap = set()
         duplicates_here = 0
+        near_duplicates_here = 0
         for passage in passages:
             if not isinstance(passage, str):
                 continue
@@ -28,7 +32,11 @@ def assess_passages(claim, records):
                     duplicates_here += 1
                     duplicate_passages += 1
                 else:
+                    if any(SequenceMatcher(None, fingerprint, earlier).ratio() >= 0.88 for earlier in prior_texts):
+                        near_duplicates_here += 1
+                        near_duplicate_passages += 1
                     passage_fingerprints.add(fingerprint)
+                    prior_texts.append(fingerprint)
         for passage in passages:
             if isinstance(passage, str):
                 overlap |= terms & set(re.findall(r"[a-z]{4,}", passage.lower()))
@@ -41,9 +49,11 @@ def assess_passages(claim, records):
             status = "NO MATCHING PASSAGES"
         assessed.append({"url": url, "publisher": host, "status": status,
                          "matching_terms": sorted(overlap)[:8],
-                         "duplicate_passages": duplicates_here})
+                         "duplicate_passages": duplicates_here,
+                         "possible_reworded_duplicates": near_duplicates_here})
     return {"sources": assessed, "publishers_with_related_text": len(publishers),
             "identical_passages_repeated": duplicate_passages,
+            "similar_passages_flagged": near_duplicate_passages,
             "publisher_count_is_not_independent_confirmation": True,
             "final_result": "INSUFFICIENT EVIDENCE — NOT VERIFIED",
-            "explanation": "Matching vocabulary and different domains do not prove a claim. Identical passages may be copied or syndicated; even different wording can derive from the same original source."}
+            "explanation": "Matching vocabulary and different domains do not prove a claim. Identical or highly similar passages may be copied or syndicated. Text similarity is a review flag, not proof of shared authorship or independent sourcing."}
