@@ -5,6 +5,11 @@ from urllib.parse import urlsplit
 
 STOP = {"about", "there", "their", "which", "would", "could", "should", "these", "those", "from", "with", "that", "this", "claim", "report"}
 
+def qualification_flags(text):
+    text = str(text).lower()
+    terms = {"proposal": ("proposes", "proposed", "plans to", "intends to"), "uncertainty": ("could", "might", "subject to approval", "up to"), "attribution": ("alleged", "reportedly", "according to")}
+    return sorted(label for label, phrases in terms.items() if any(phrase in text for phrase in phrases))
+
 def assess_passages(claim, records):
     terms = set(re.findall(r"[a-z]{4,}", claim.lower())) - STOP
     assessed = []
