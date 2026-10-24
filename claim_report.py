@@ -15,6 +15,8 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
         "The search returned possible leads, but no record has been checked against this claim." if sources else "No records have been reviewed against this claim.",
         "EVIDENCE EXCERPTS FOR HUMAN REVIEW",
         "User-provided excerpts require checking against the original source.",
+        "EVIDENCE CLASSIFICATION",
+        "An allegation is a claim requiring proof. A court attendance notice establishes a procedural request, not guilt. An adjudicated finding must be checked against the relevant official record. User-supplied images are not authenticated automatically.",
         "EVIDENCE ASSESSMENT",
         "Related passages have been supplied for review, but they have not been independently authenticated or evaluated for factual support." if inspected else "Not assessed. Search results do not establish truth or falsity.",
         "IMPORTANT LIMITATION",
