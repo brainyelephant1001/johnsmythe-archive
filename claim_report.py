@@ -5,7 +5,7 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
     sources = list(sources or [])[:5]
     evidence = list(evidence or [])[:5]
     inspected = list(inspected or [])[:3]
-    claim = " ".join(str(claim or "").split()[:120])
+    claim = " ".join(str(claim or "").split()[:85])
     parts = [
         "JOHN SMYTHE RESEARCH - PRELIMINARY WORKSHEET",
         "STATUS: UNVERIFIED — NOT FOR RELIANCE AS A FACT-CHECK",
@@ -13,6 +13,10 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
         claim or "No claim supplied.",
         "WHAT WE FOUND",
         ("Retrieved passages are listed below for review; factual support has not been established." if inspected else "The search returned possible leads, but no record has been checked against this claim." if sources else "No records have been reviewed against this claim."),
+        "WHAT THIS MEANS",
+        ("The app found publisher text related to the submitted claim. Reporting the same event does not independently establish the underlying facts. Check original statements, dates and subsequent corrections." if inspected else "No article passages have yet been examined. Search links alone cannot substantiate the claim."),
+        "WHAT STILL NEEDS CHECKING",
+        ("Original official statements, publication dates, whether reports rely on the same source, and any later updates or contradictions." if inspected else "Open original documents or articles and obtain directly attributable source passages."),
         "EVIDENCE EXCERPTS FOR HUMAN REVIEW",
         "User-provided excerpts require checking against the original source.",
         "EVIDENCE CLASSIFICATION",
@@ -37,7 +41,7 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
             if isinstance(passages, list):
                 for passage in passages[:2]:
                     if isinstance(passage, str):
-                        parts.append("Extracted text (not validated): " + " ".join(passage.split()[:55]))
+                        parts.append("Extracted text (not validated): " + " ".join(passage.split()[:35]))
     if inspected:
         assessment = assess_passages(claim, inspected)
         parts.append("SOURCE QUALIFICATIONS FOR REVIEW")
