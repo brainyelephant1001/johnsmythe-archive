@@ -1,5 +1,6 @@
 """Development preview of temporary text extraction; files are not persisted."""
 from io import BytesIO
+import os
 from zipfile import ZipFile
 from pathlib import Path
 from flask import Blueprint, jsonify, request, send_file
@@ -106,6 +107,20 @@ def source_inspect():
     response = jsonify(result)
     response.headers["Cache-Control"] = "no-store"
     return response, 200
+
+@claim_intake.get("/api/investigation-status")
+def investigation_status():
+    """Reveal only search readiness, never credentials or private configuration."""
+    ready = bool(os.environ.get("BRAVE_SEARCH_API_KEY", "").strip())
+    response = jsonify(
+        search_configured=ready,
+        message=("External web search is configured; retrieval may still fail."
+                 if ready else
+                 "External web search is not configured. Automated evidence searches are unavailable.")
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
 
 @claim_intake.post("/api/investigation-search")
 def investigation_search():
