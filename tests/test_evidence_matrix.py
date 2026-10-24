@@ -11,3 +11,15 @@ def test_matching_words_cannot_verify_a_claim():
 def test_empty_passages_are_not_evidence():
     result = assess_passages("A public claim", [{"url":"https://www.gov.uk/a","passages":[]}])
     assert result["sources"][0]["status"] == "NO MATCHING PASSAGES"
+
+
+def test_identical_passages_across_domains_not_independent_proof():
+    repeated = "The Bicester march was described in a public report as controversial."
+    result = assess_passages("Bicester march described as controversial", [
+        {"url": "https://www.oxfordmail.co.uk/a", "passages": [repeated]},
+        {"url": "https://www.bbc.co.uk/b", "passages": [repeated]},
+    ])
+    assert result["identical_passages_repeated"] == 1
+    assert result["sources"][1]["duplicate_passages"] == 1
+    assert result["publisher_count_is_not_independent_confirmation"] is True
+    assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
