@@ -3,43 +3,56 @@ import re
 from urllib.parse import urlsplit
 from evidence_matrix import assess_passages
 
+def _reported_fatalities(text):
+    """Catch common phrasing only. These are *reported* counts, not verified totals."""
+    patterns = [
+        r"\bkilled\s+(\d{1,3})\s+(?:people|passengers|civilians)\b",
+        r"\b(\d{1,3})\s+(?:people|passengers|civilians)\s+(?:were\s+|have\s+been\s+)?killed\b",
+        r"\b(\d{1,3})\s+deaths\b",
+        r"\b(?:death toll|toll|number of deaths)\s+(?:rose\s+)?(?:to|of|at)\s+(\d{1,3})\b",
+    ]
+    return {int(number) for pattern in patterns for number in re.findall(pattern, text.lower())}
+
+
 def create_plain_summary(claim, sources=None, inspected=None):
-    """Short, source-attributed overview; never infer that keyword matches prove a claim."""
+    """Brief attributable findings; extracted reporting is not independent proof."""
     sources = list(sources or [])[:8]
-    inspected = [r for r in (inspected or [])[:3] if isinstance(r, dict) and r.get("passages")]
-    difference = ""
+    inspected = [r for r in (inspected or [])[:3]
+                 if isinstance(r, dict) and isinstance(r.get("passages"), list)
+                 and any(isinstance(p, str) and p.strip() for p in r["passages"])]
+    lines = ["JOHN SMYTHE — QUICK RESULT", "❔ NOT VERIFIED — evidence needs checking"]
     if inspected:
         publishers = []
+        source_samples = []
+        counts = set()
         for record in inspected:
             host = (urlsplit(str(record.get("url", ""))).hostname or "unknown source").removeprefix("www.")
             if host not in publishers:
                 publishers.append(host)
-        found = "John read relevant text from " + ", ".join(publishers) + "."
-        status = "The articles discuss the claim, but that does not by itself prove every detail."
-        actions = "Check original statements and any later updates."
-        # Surface only explicit differences in reported fatality counts;
-        # never assume that differing counts are simultaneous or contradictory.
-        texts = " ".join(str(p) for r in inspected for p in r.get("passages", []) if isinstance(p, str))
-        counts = sorted({int(a or b) for a, b in re.findall(r"\b(?:killed\s+(\d+)\s+people|(\d+)\s+(?:people\s+)?(?:killed|deaths))\b", texts.lower())})
+            passages = [p.strip() for p in record["passages"] if isinstance(p, str) and p.strip()]
+            counts.update(_reported_fatalities(" ".join(passages)))
+            if passages and len(source_samples) < 2:
+                sample = re.sub(r"\s+", " ", passages[0])
+                if len(sample) > 165:
+                    sample = sample[:162].rsplit(" ", 1)[0] + "…"
+                source_samples.append(host + " reports: " + sample)
+        lines.append("WHAT JOHN FOUND\nRelated reporting was read from " + ", ".join(publishers) + ".")
+        if source_samples:
+            lines.append("WHAT SOURCES SAY\n" + "\n".join(source_samples))
         if len(counts) > 1:
-            difference = "⚠️ FIGURES TO CHECK\nSources mention " + " and ".join(str(n) for n in counts[:3]) + " deaths. These may reflect later updates, not a contradiction."
+            lines.append("⚠️ FIGURES TO CHECK\nSource extracts mention " +
+                         " and ".join(str(n) for n in sorted(counts)[:3]) +
+                         " deaths. Figures may have changed as reports were updated.")
+        lines.append("WHAT THIS MEANS\nThese are news reports, not independent confirmation of every detail.")
+        lines.append("NEXT STEP\nCheck original statements, dates and later corrections.")
     elif sources:
-        found = "John found search links, but could not read relevant article text."
-        status = "The claim has not been checked against source content."
-        actions = "Open the original links and seek direct evidence."
+        lines.extend(["WHAT JOHN FOUND\nSearch links were found, but no relevant article passages could be read.",
+                      "NEXT STEP\nOpen original sources and check the evidence."])
     else:
-        found = "No source articles have been checked yet."
-        status = "The claim remains unchecked."
-        actions = "Search for original reporting and supporting records."
-    return "\n\n".join([
-        "JOHN SMYTHE — QUICK RESULT",
-        "❔ NOT VERIFIED — evidence needs checking",
-        "WHAT JOHN FOUND\n" + found,
-        "WHAT IT MEANS\n" + status,
-        *( [difference] if difference else [] ),
-        "WHAT TO CHECK NEXT\n" + actions,
-        "This is a research summary, not a fact-check verdict. Full sources and extracts are available below."
-    ])
+        lines.extend(["WHAT JOHN FOUND\nNo source pages have been checked.",
+                      "NEXT STEP\nFind original reporting and supporting records."])
+    lines.append("Full source extracts are available in the detailed evidence section.")
+    return "\n\n".join(lines)
 
 def create_report(claim, sources=None, evidence=None, inspected=None):
     sources = list(sources or [])[:5]
