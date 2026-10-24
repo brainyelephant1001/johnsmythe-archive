@@ -34,12 +34,30 @@ def break_down_claim(claim, records):
                 # flag a source passage as relevant for human examination.
                 if len(match) < 3:
                     continue
+                passage_numbers = set(re.findall(r"\b\d{1,4}\b", passage))
+                shared_numbers = numbers & passage_numbers
+                # Prefer an exact numeric match where the statement contains numbers.
+                # Other numbers may refer to a different date or total: they are review
+                # prompts only, NEVER evidence of a falsehood.
+                score = len(match) + (5 if shared_numbers else 0)
                 leads.append({"url": url, "excerpt": passage[:280],
                               "matching_terms": sorted(match)[:5],
-                              "same_numbers": sorted(numbers & set(re.findall(r"\b\d{1,4}\b", passage)))})
+                              "same_numbers": sorted(shared_numbers),
+                              "_rank": score})
+        leads.sort(key=lambda lead: lead["_rank"], reverse=True)
+        distinct_leads = []
+        seen_urls = set()
+        for lead in leads:
+            if lead["url"] in seen_urls:
+                continue
+            seen_urls.add(lead["url"])
+            lead.pop("_rank", None)
+            distinct_leads.append(lead)
+            if len(distinct_leads) == 2:
+                break
         result.append({"statement": statement[:500],
                        "status": "❔ NOT ESTABLISHED",
-                       "related_sources": leads[:2],
+                       "related_sources": distinct_leads,
                        "note": ("Related wording found; factual agreement or contradiction has not been assessed."
                                 if leads else "No clearly related source passage was extracted.")})
     return result
