@@ -46,7 +46,7 @@ def create_plain_summary(claim, sources=None, inspected=None):
         lines.append("WHAT THIS MEANS\nThese are news reports, not independent confirmation of every detail.")
         lines.append("NEXT STEP\nCheck original statements, dates and later corrections.")
     elif sources:
-        lines.extend(["WHAT JOHN FOUND\nSearch links were found, but no relevant article passages could be read.",
+        lines.extend(["WHAT JOHN FOUND\nJohn found links but could not read relevant article text.",
                       "NEXT STEP\nOpen original sources and check the evidence."])
     else:
         lines.extend(["WHAT JOHN FOUND\nNo source pages have been checked.",
