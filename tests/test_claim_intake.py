@@ -259,3 +259,12 @@ def test_clear_button_resets_inspected_sources_and_claim_check_ui():
     assert "inspectedRecords=[]" in clear
     assert "$('claimChecksList').replaceChildren()" in clear
     assert "$('comparisonResult').textContent=''" in clear
+
+
+def test_search_zero_leads_and_unavailable_pages_report_honestly():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "researchSources.length?'Found '" in page
+    assert "No independent sources found. This is an unverified claim preview" in page
+    assert "Source unavailable; no evidence retrieved." in page
+    assert "❔ INVESTIGATION INCOMPLETE" in page
+    assert "$('claimChecksList').replaceChildren()" in page
