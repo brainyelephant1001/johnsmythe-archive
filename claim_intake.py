@@ -86,7 +86,10 @@ def claim_preview():
     inspected = payload.get("inspected", [])
     if not isinstance(inspected, list) or len(inspected) > 3 or any(not isinstance(x, dict) or not isinstance(x.get("url"), str) or len(x["url"]) > 500 or not isinstance(x.get("passages"), list) or len(x["passages"]) > 4 or any(not isinstance(v, str) or len(v) > 450 for v in x["passages"]) for x in inspected):
         return jsonify(error="Invalid source excerpts."), 400
-    response = jsonify(report=create_report(claim, sources, evidence, inspected), summary=create_plain_summary(claim, sources, inspected))
+    original_url = payload.get("original_url", "")
+    if not isinstance(original_url, str) or len(original_url) > 500:
+        return jsonify(error="Invalid original source link."), 400
+    response = jsonify(report=create_report(claim, sources, evidence, inspected, original_url=original_url), summary=create_plain_summary(claim, sources, inspected))
     response.headers["Cache-Control"] = "no-store"
     return response, 200
 
