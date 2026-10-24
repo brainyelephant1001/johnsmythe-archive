@@ -12,7 +12,7 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
         "CLAIM",
         claim or "No claim supplied.",
         "WHAT WE FOUND",
-        "The search returned possible leads, but no record has been checked against this claim." if sources else "No records have been reviewed against this claim.",
+        ("Retrieved passages are listed below for review; factual support has not been established." if inspected else "The search returned possible leads, but no record has been checked against this claim." if sources else "No records have been reviewed against this claim."),
         "EVIDENCE EXCERPTS FOR HUMAN REVIEW",
         "User-provided excerpts require checking against the original source.",
         "EVIDENCE CLASSIFICATION",
