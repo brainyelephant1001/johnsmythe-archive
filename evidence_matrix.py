@@ -37,8 +37,8 @@ def _specificity_gate(statement, passage):
     """Reject loose overlap for lists of nationalities and multi-day claims."""
     a, b = statement.lower(), passage.lower()
     named = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-    statement_days = {d for d in named if re.search(r"\\b" + d + r"\\b", a)}
-    source_days = {d for d in named if re.search(r"\\b" + d + r"\\b", b)}
+    statement_days = {d for d in named if re.search(r"\b" + d + r"\b", a)}
+    source_days = {d for d in named if re.search(r"\b" + d + r"\b", b)}
     if len(statement_days) >= 2 and not statement_days.issubset(source_days):
         return False
     claim_nationalities = set(re.findall(r"[a-z]+", a)) & NATIONALITY_TERMS
