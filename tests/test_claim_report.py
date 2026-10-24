@@ -38,3 +38,11 @@ def test_inspected_passages_remain_unverified_and_attributed():
     assert "Extracted text (not validated)" in report
     assert report.strip().endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
     assert len(report.split()) <= 500
+
+
+def test_report_flags_missing_qualifications_without_declaring_falsehood():
+    report = create_report("Government confirms 50000 homes", inspected=[{"url":"https://www.gov.uk/homes","passages":["Government proposed up to 50000 homes subject to approval."]}])
+    assert "SOURCE QUALIFICATIONS FOR REVIEW" in report
+    assert "Check whether the claim omits" in report
+    assert "not findings of falsehood" in report
+    assert report.strip().endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
