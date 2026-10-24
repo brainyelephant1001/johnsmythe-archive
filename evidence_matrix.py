@@ -76,11 +76,23 @@ def break_down_claim(claim, records):
             distinct_leads.append(lead)
             if len(distinct_leads) == 2:
                 break
+        if not distinct_leads:
+            relation = "NO RELATED PASSAGE FOUND"
+            note = "John could not find a closely related extract. This is not evidence the claim is false."
+        elif all(lead.get("context_warnings") for lead in distinct_leads):
+            relation = "POSSIBLE CONTEXT MISMATCH"
+            note = "The closest passages may refer to different days or events. Check the originals."
+        elif numbers and all(not lead.get("same_numbers") for lead in distinct_leads):
+            relation = "FIGURES NOT MATCHED"
+            note = "Related wording was found, but the figures in this statement were not matched."
+        else:
+            relation = "RELATED REPORTING FOUND"
+            note = "Related wording appears in source extracts. This does not prove the statement."
         result.append({"statement": statement[:500],
                        "status": "❔ NOT ESTABLISHED",
+                       "source_relation": relation,
                        "related_sources": distinct_leads,
-                       "note": ("Related wording found; factual agreement or contradiction has not been assessed."
-                                if leads else "No clearly related source passage was extracted.")})
+                       "note": note})
     return result
 
 def assess_passages(claim, records):
