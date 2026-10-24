@@ -53,7 +53,8 @@ def assess_passages(claim, records):
                          "matching_terms": sorted(overlap)[:8],
                          "duplicate_passages": duplicates_here,
                          "possible_reworded_duplicates": near_duplicates_here})
-    return {"sources": assessed, "publishers_with_related_text": len(publishers),
+    return {"sources": assessed,
+            "qualification_review": "Compare original source wording with claims, especially proposed versus confirmed events.", "publishers_with_related_text": len(publishers),
             "distinct_domains_reviewed": len(set(source_domains)),
             "extra_pages_on_existing_domains": len(source_domains) - len(set(source_domains)),
             "identical_passages_repeated": duplicate_passages,
