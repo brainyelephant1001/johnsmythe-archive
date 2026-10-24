@@ -54,7 +54,10 @@ def assess_passages(claim, records):
             status = "PASSAGES RETRIEVED — RELEVANCE NOT ESTABLISHED"
         else:
             status = "NO MATCHING PASSAGES"
+        source_flags = set().union(*(set(qualification_flags(p)) for p in passages if isinstance(p, str)))
+        missing_flags = sorted(source_flags - set(qualification_flags(claim)))
         assessed.append({"url": url, "publisher": host, "status": status,
+                         "possible_omitted_qualifications": missing_flags,
                          "matching_terms": sorted(overlap)[:8],
                          "duplicate_passages": duplicates_here,
                          "possible_reworded_duplicates": near_duplicates_here})
