@@ -130,3 +130,11 @@ def test_draft_save_resume_controls_present():
     assert "localStorage.setItem(DRAFT_KEY" in page
     assert "localStorage.removeItem(DRAFT_KEY" in page
     assert "Uploaded files are not saved" in page
+
+
+def test_one_click_investigation_workflow_visible():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert 'id="investigateAll"' in page
+    assert "Investigate automatically" in page
+    assert "Searching the web..." in page
+    assert "/api/evidence-matrix" in page
