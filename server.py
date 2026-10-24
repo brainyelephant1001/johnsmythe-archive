@@ -36,6 +36,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from report_export import word_report, pdf_report
 from paid_launch import paid_launch
 from usage_stats import usage_stats
+from claim_intake import claim_intake
 
 from analysis import ResearchAnalysis
 from sourcecheck import SourceCheck
@@ -64,6 +65,7 @@ server = Flask(__name__)
 server.config["JSON_SORT_KEYS"] = False
 server.register_blueprint(paid_launch)
 server.register_blueprint(usage_stats)
+server.register_blueprint(claim_intake)
 
 # Only trust the single forwarded client address provided by Render's proxy.
 server.wsgi_app = ProxyFix(server.wsgi_app, x_for=1)
@@ -74,6 +76,12 @@ _request_windows = defaultdict(deque)
 _request_lock = Lock()
 _REQUEST_LIMITS = {
     "/api/research": (12, 300),
+    "/api/investigation-search": (10, 300),
+    "/api/source-inspect": (10, 300),
+    "/api/article-inspect": (10, 300),
+    "/api/evidence-matrix": (20, 300),
+    "/api/claim-preview": (20, 300),
+    "/api/claim-extract": (12, 300),
     "/api/feedback": (20, 300),
 }
 
