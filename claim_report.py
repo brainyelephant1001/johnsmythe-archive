@@ -7,6 +7,7 @@ def create_plain_summary(claim, sources=None, inspected=None):
     """Short, source-attributed overview; never infer that keyword matches prove a claim."""
     sources = list(sources or [])[:8]
     inspected = [r for r in (inspected or [])[:3] if isinstance(r, dict) and r.get("passages")]
+    difference = ""
     if inspected:
         publishers = []
         for record in inspected:
@@ -21,7 +22,7 @@ def create_plain_summary(claim, sources=None, inspected=None):
         texts = " ".join(str(p) for r in inspected for p in r.get("passages", []) if isinstance(p, str))
         counts = sorted({int(a or b) for a, b in re.findall(r"\b(?:killed\s+(\d+)\s+people|(\d+)\s+(?:people\s+)?(?:killed|deaths))\b", texts.lower())})
         if len(counts) > 1:
-            actions = "The extracts mention different death figures; check when each report was updated. " + actions
+            difference = "⚠️ FIGURES TO CHECK\\nSources mention " + " and ".join(str(n) for n in counts[:3]) + " deaths. These may reflect later updates, not a contradiction."
     elif sources:
         found = "John found search links, but could not read relevant article text."
         status = "The claim has not been checked against source content."
@@ -35,6 +36,7 @@ def create_plain_summary(claim, sources=None, inspected=None):
         "❔ NOT VERIFIED — evidence needs checking",
         "WHAT JOHN FOUND\n" + found,
         "WHAT IT MEANS\n" + status,
+        *( [difference] if difference else [] ),
         "WHAT TO CHECK NEXT\n" + actions,
         "This is a research summary, not a fact-check verdict. Full sources and extracts are available below."
     ])
