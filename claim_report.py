@@ -1,8 +1,9 @@
 """Generate an explicitly unverified, short research worksheet."""
 
-def create_report(claim, sources=None, evidence=None):
+def create_report(claim, sources=None, evidence=None, inspected=None):
     sources = list(sources or [])[:5]
     evidence = list(evidence or [])[:5]
+    inspected = list(inspected or [])[:3]
     claim = " ".join(str(claim or "").split()[:120])
     parts = [
         "JOHN SMYTHE RESEARCH - PRELIMINARY WORKSHEET",
@@ -14,7 +15,7 @@ def create_report(claim, sources=None, evidence=None):
         "EVIDENCE EXCERPTS FOR HUMAN REVIEW",
         "User-provided excerpts require checking against the original source.",
         "EVIDENCE ASSESSMENT",
-        "Not assessed. Search results do not establish truth or falsity.",
+        "Related passages have been supplied for review, but they have not been independently authenticated or evaluated for factual support." if inspected else "Not assessed. Search results do not establish truth or falsity.",
         "IMPORTANT LIMITATION",
         "No independent source-content verification has been performed. Do not quote this worksheet as proof or as a verified finding.",
         "CONCLUSION",
@@ -25,6 +26,15 @@ def create_report(claim, sources=None, evidence=None):
     for excerpt in evidence:
         if isinstance(excerpt, str) and excerpt.strip():
             parts.append('Submitted excerpt (unverified): ' + ' '.join(excerpt.split()[:45]))
+    for record in inspected:
+        if isinstance(record, dict):
+            url = str(record.get("url", ""))[:250]
+            passages = record.get("passages", [])
+            parts.append("RETRIEVED PASSAGE — REQUIRES ORIGINAL-SOURCE CHECK: " + url)
+            if isinstance(passages, list):
+                for passage in passages[:2]:
+                    if isinstance(passage, str):
+                        parts.append("Extracted text (not validated): " + " ".join(passage.split()[:55]))
     parts.extend(str(source)[:250] for source in sources)
     if not sources:
         parts.append("None.")
