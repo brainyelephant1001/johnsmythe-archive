@@ -68,3 +68,16 @@ def test_retrieved_passages_not_misdescribed_as_unread_records():
     assert 'Retrieved passages are listed below for review' in report
     assert 'no record has been checked' not in report
     assert report.strip().endswith('INSUFFICIENT EVIDENCE — NOT VERIFIED')
+
+
+def test_reader_friendly_explanation_does_not_claim_corroboration():
+    report = create_report(
+        "Riyadh airport reports twelve deaths after a strike",
+        inspected=[{"url": "https://www.bbc.com/news/example",
+                    "passages": ["Officials reported an airport attack that killed twelve people."]}]
+    )
+    assert "WHAT THIS MEANS" in report
+    assert "WHAT STILL NEEDS CHECKING" in report
+    assert "does not independently establish" in report
+    assert report.strip().endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
+    assert len(report.split()) <= 500
