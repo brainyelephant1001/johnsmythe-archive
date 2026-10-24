@@ -219,3 +219,18 @@ def test_copy_short_result_separately_from_detailed_worksheet():
     assert 'id="copyDetailed" type="button">Copy full worksheet' in page
     assert "clipboard.writeText($('quickResult').textContent)" in page
     assert "clipboard.writeText($('text').textContent)" in page
+
+
+def test_new_claim_does_not_inherit_old_sources_or_results():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "const changedClaim=!!savedClaim" in page
+    assert "if(changedClaim){$('researchQuery').value='';}" in page
+    assert "$('researchLeads').replaceChildren()" in page
+    assert "$('claimChecksList').replaceChildren()" in page
+    assert "$('quickResult').textContent='❔ Investigation running" in page
+
+
+def test_statement_check_runs_even_when_no_articles_read():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "records:inspectedRecords" in page
+    assert "if(inspectedRecords.length){const response=await fetch('/api/evidence-matrix'" not in page
