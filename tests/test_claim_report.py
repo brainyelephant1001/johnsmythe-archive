@@ -29,3 +29,12 @@ def test_no_verified_label_even_with_multiple_links():
     assert "NOT FOR RELIANCE AS A FACT-CHECK" in report
     assert "Do not quote this worksheet as proof" in report
     assert len(report.split()) <= 500
+
+
+def test_inspected_passages_remain_unverified_and_attributed():
+    report = create_report("Oxford Mail Bicester disputed caption", inspected=[{"url": "https://www.oxfordmail.co.uk/article", "passages": ["This is a retrieved passage mentioning Bicester."]}])
+    assert "RETRIEVED PASSAGE — REQUIRES ORIGINAL-SOURCE CHECK" in report
+    assert "https://www.oxfordmail.co.uk/article" in report
+    assert "Extracted text (not validated)" in report
+    assert report.strip().endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
+    assert len(report.split()) <= 500
