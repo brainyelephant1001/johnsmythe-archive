@@ -211,3 +211,11 @@ def test_short_result_visible_and_evidence_collapsed_by_default():
     assert "✅ Supported by checked evidence" in page
     assert "❌ Contradicted by checked evidence" in page
     assert "❔ Not yet established" in page
+
+
+def test_copy_short_result_separately_from_detailed_worksheet():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert 'id="copy" type="button">Copy quick result' in page
+    assert 'id="copyDetailed" type="button">Copy full worksheet' in page
+    assert "clipboard.writeText($('quickResult').textContent)" in page
+    assert "clipboard.writeText($('text').textContent)" in page
