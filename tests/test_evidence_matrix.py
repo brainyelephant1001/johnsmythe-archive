@@ -146,3 +146,34 @@ def test_statement_number_unmatched_is_not_marked_false():
     ])
     assert outcome["claim_checks"][0]["source_relation"] == "FIGURES NOT MATCHED"
     assert outcome["claim_checks"][0]["status"] == "❔ NOT ESTABLISHED"
+
+
+def test_nationality_casualty_breakdown_requires_relevant_nationality_details():
+    statement = ("Four Saudis, two people from Bangladesh and one person each from "
+                 "the US, Jordan, Palestine, Syria, Sudan and Egypt were killed, "
+                 "according to the Saudi civil aviation authority.")
+    records = [
+        {"url":"https://www.bbc.com/news/test", "passages":[
+            "8 October: King Khalid airport in Riyadh was subject to two attacks that killed three Saudi Arabian nationals, according to Saudi civil aviation authority."
+        ]},
+        {"url":"https://www.theguardian.com/world/test", "passages":[
+            "An unidentified projectile hit the Saudi airport killing one person, according to Saudi civil aviation authorities."
+        ]},
+    ]
+    check = assess_passages(statement, records)["claim_checks"][0]
+    assert check["related_sources"] == []
+    assert check["source_relation"] == "NO RELATED PASSAGE FOUND"
+    assert check["status"] == "❔ NOT ESTABLISHED"
+
+
+def test_multiple_named_attack_days_require_both_to_support_specific_comparison():
+    statement = ("The Houthi statement on Sunday did not refer to Saturday's attack, "
+                 "but they said they were behind strikes on Thursday.")
+    sources = [{"url": "https://www.bbc.com/news/test", "passages": [
+        "The Houthis claimed multiple strikes in the past 24 hours including Saturday's airport attack.",
+        "On Sunday the Houthis discussed Saturday's attack and Thursday's earlier strikes."
+    ]}]
+    checks = assess_passages(statement, sources)["claim_checks"][0]
+    assert len(checks["related_sources"]) == 1
+    assert "Thursday" in checks["related_sources"][0]["excerpt"]
+    assert checks["status"] == "❔ NOT ESTABLISHED"
