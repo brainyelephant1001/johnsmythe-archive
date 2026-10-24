@@ -158,3 +158,22 @@ def test_auto_investigation_distinguishes_empty_search_from_completed_review():
     assert "No independent sources found. This is an unverified claim preview" in page
     assert "The claim remains UNVERIFIED" in page
     assert "PASSAGE TRACE (TEXT NOT AUTHENTICATED)" in page
+
+
+def test_search_readiness_never_exposes_credentials(monkeypatch):
+    monkeypatch.delenv("BRAVE_SEARCH_API_KEY", raising=False)
+    client = server.test_client()
+    missing = client.get("/api/investigation-status")
+    assert missing.status_code == 200
+    assert missing.get_json()["search_configured"] is False
+    assert missing.headers["Cache-Control"] == "no-store"
+    monkeypatch.setenv("BRAVE_SEARCH_API_KEY", "super-secret-testing-key")
+    configured = client.get("/api/investigation-status")
+    assert configured.get_json()["search_configured"] is True
+    assert "super-secret-testing-key" not in configured.get_data(as_text=True)
+
+
+def test_search_readiness_message_visible():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert 'id="searchReadiness"' in page
+    assert "/api/investigation-status" in page
