@@ -30,6 +30,24 @@ def _context_warnings(statement, passage):
     return warnings
 
 
+NATIONALITY_TERMS = {"saudis", "saudi", "bangladesh", "bangladeshi", "jordan", "jordanian", "palestine", "palestinian", "syria", "syrian", "sudan", "sudanese", "egypt", "egyptian"}
+
+
+def _specificity_gate(statement, passage):
+    """Reject loose overlap for lists of nationalities and multi-day claims."""
+    a, b = statement.lower(), passage.lower()
+    named = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    statement_days = {d for d in named if re.search(r"\\b" + d + r"\\b", a)}
+    source_days = {d for d in named if re.search(r"\\b" + d + r"\\b", b)}
+    if len(statement_days) >= 2 and not statement_days.issubset(source_days):
+        return False
+    claim_nationalities = set(re.findall(r"[a-z]+", a)) & NATIONALITY_TERMS
+    source_nationalities = set(re.findall(r"[a-z]+", b)) & NATIONALITY_TERMS
+    if len(claim_nationalities) >= 3 and len(claim_nationalities & source_nationalities) < 2:
+        return False
+    return True
+
+
 def break_down_claim(claim, records):
     """Identify a few separate assertions and nearby extracts, not truth verdicts."""
     chunks = re.split(r"(?<=[.!?])\s+|\n+", str(claim or "").strip())
@@ -51,7 +69,7 @@ def break_down_claim(claim, records):
                 match = tokens & set(re.findall(r"[a-z]{4,}", passage.lower()))
                 # Numeric comparisons must retain their event context; only
                 # flag a source passage as relevant for human examination.
-                if len(match) < 3:
+                if len(match) < 3 or not _specificity_gate(statement, passage):
                     continue
                 passage_numbers = set(re.findall(r"\b\d{1,4}\b", passage))
                 shared_numbers = numbers & passage_numbers
