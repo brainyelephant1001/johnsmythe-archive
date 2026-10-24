@@ -23,3 +23,15 @@ def test_identical_passages_across_domains_not_independent_proof():
     assert result["sources"][1]["duplicate_passages"] == 1
     assert result["publisher_count_is_not_independent_confirmation"] is True
     assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
+
+
+def test_similar_but_not_identical_passages_are_review_flags():
+    first = "The local council stated that the community march would take place on Saturday morning near the station."
+    second = "The local council stated that the community march would take place on Saturday morning by the station."
+    result = assess_passages("Community march on Saturday morning", [
+        {"url": "https://www.bbc.co.uk/a", "passages": [first]},
+        {"url": "https://www.theguardian.com/b", "passages": [second]},
+    ])
+    assert result["similar_passages_flagged"] == 1
+    assert result["sources"][1]["possible_reworded_duplicates"] == 1
+    assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
