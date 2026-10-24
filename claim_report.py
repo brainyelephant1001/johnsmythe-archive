@@ -19,7 +19,7 @@ def create_plain_summary(claim, sources=None, inspected=None):
         # Surface only explicit differences in reported fatality counts;
         # never assume that differing counts are simultaneous or contradictory.
         texts = " ".join(str(p) for r in inspected for p in r.get("passages", []) if isinstance(p, str))
-        counts = sorted(set(re.findall(r"\\b(?:1[0-9]|[2-9][0-9])\\s+(?:people\\s+)?(?:killed|deaths)\\b", texts.lower())))
+        counts = sorted(set(re.findall(r"\b(?:1[0-9]|[2-9][0-9])\s+(?:people\s+)?(?:killed|deaths)\b", texts.lower())))
         if len(counts) > 1:
             actions = "The extracts mention different death figures; check when each report was updated. " + actions
     elif sources:
@@ -30,12 +30,12 @@ def create_plain_summary(claim, sources=None, inspected=None):
         found = "No source articles have been checked yet."
         status = "The claim remains unchecked."
         actions = "Search for original reporting and supporting records."
-    return "\\n\\n".join([
+    return "\n\n".join([
         "JOHN SMYTHE — QUICK RESULT",
         "STATUS: NOT VERIFIED",
-        "WHAT JOHN FOUND\\n" + found,
-        "WHAT IT MEANS\\n" + status,
-        "WHAT TO CHECK NEXT\\n" + actions,
+        "WHAT JOHN FOUND\n" + found,
+        "WHAT IT MEANS\n" + status,
+        "WHAT TO CHECK NEXT\n" + actions,
         "This is a research summary, not a fact-check verdict. Full sources and extracts are available below."
     ])
 
