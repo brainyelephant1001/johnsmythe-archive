@@ -10,6 +10,40 @@ def qualification_flags(text):
     terms = {"proposal": ("proposes", "proposed", "plans to", "intends to"), "uncertainty": ("could", "might", "subject to approval", "up to"), "attribution": ("alleged", "reportedly", "according to")}
     return sorted(label for label, phrases in terms.items() if any(phrase in text for phrase in phrases))
 
+
+def break_down_claim(claim, records):
+    """Identify a few separate assertions and nearby extracts, not truth verdicts."""
+    chunks = re.split(r"(?<=[.!?])\s+|\n+", str(claim or "").strip())
+    statements = [chunk.strip() for chunk in chunks if len(chunk.split()) >= 5][:6]
+    if not statements and str(claim or "").strip():
+        statements = [str(claim).strip()[:400]]
+    result = []
+    for statement in statements:
+        tokens = set(re.findall(r"[a-z]{4,}", statement.lower())) - STOP
+        numbers = set(re.findall(r"\b\d{1,4}\b", statement))
+        leads = []
+        for record in records[:8]:
+            if not isinstance(record, dict):
+                continue
+            url = str(record.get("url", ""))[:500]
+            for passage in record.get("passages", [])[:4]:
+                if not isinstance(passage, str):
+                    continue
+                match = tokens & set(re.findall(r"[a-z]{4,}", passage.lower()))
+                # Numeric comparisons must retain their event context; only
+                # flag a source passage as relevant for human examination.
+                if len(match) < 3:
+                    continue
+                leads.append({"url": url, "excerpt": passage[:280],
+                              "matching_terms": sorted(match)[:5],
+                              "same_numbers": sorted(numbers & set(re.findall(r"\b\d{1,4}\b", passage)))})
+        result.append({"statement": statement[:500],
+                       "status": "❔ NOT ESTABLISHED",
+                       "related_sources": leads[:2],
+                       "note": ("Related wording found; factual agreement or contradiction has not been assessed."
+                                if leads else "No clearly related source passage was extracted.")})
+    return result
+
 def assess_passages(claim, records):
     terms = set(re.findall(r"[a-z]{4,}", claim.lower())) - STOP
     assessed = []
@@ -73,7 +107,7 @@ def assess_passages(claim, records):
                          "passage_trail": passage_trail,
                          "duplicate_passages": duplicates_here,
                          "possible_reworded_duplicates": near_duplicates_here})
-    return {"sources": assessed,
+    return {"claim_checks": break_down_claim(claim, records), "sources": assessed,
             "passage_trail_limitations": "Excerpts are supplied by the caller. This endpoint does not fetch or authenticate the cited webpage, confirm complete context, or determine whether a passage supports or contradicts the proposition.",
             "qualification_review": "Compare original source wording with claims, especially proposed versus confirmed events.", "publishers_with_related_text": len(publishers),
             "distinct_domains_reviewed": len(set(source_domains)),
