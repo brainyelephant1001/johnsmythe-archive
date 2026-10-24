@@ -234,3 +234,11 @@ def test_statement_check_runs_even_when_no_articles_read():
     page = server.test_client().get("/investigate").get_data(as_text=True)
     assert "records:inspectedRecords" in page
     assert "if(inspectedRecords.length){const response=await fetch('/api/evidence-matrix'" not in page
+
+
+def test_zero_search_results_finish_with_unverified_statement_report():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "No independent sources found. This is an unverified claim preview, not a completed investigation." in page
+    assert "throw Error('No independent sources found." not in page
+    assert "records:inspectedRecords" in page
+    assert "report=await fetch('/api/claim-preview'" in page
