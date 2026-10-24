@@ -138,3 +138,10 @@ def test_one_click_investigation_workflow_visible():
     assert "Investigate automatically" in page
     assert "Searching the web..." in page
     assert "/api/evidence-matrix" in page
+
+
+def test_source_reader_prioritises_supported_hostnames():
+    page = server.test_client().get('/investigate').get_data(as_text=True)
+    assert 'function readableSource(url)' in page
+    assert 'researchSources.filter(readableSource).slice(0,3)' in page
+    assert 'www.oxfordmail.co.uk' in page
