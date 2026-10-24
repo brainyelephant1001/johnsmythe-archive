@@ -177,3 +177,37 @@ def test_multiple_named_attack_days_require_both_to_support_specific_comparison(
     assert len(checks["related_sources"]) == 1
     assert "Thursday" in checks["related_sources"][0]["excerpt"]
     assert checks["status"] == "❔ NOT ESTABLISHED"
+
+
+def test_bbc_airport_four_statement_acceptance_regression():
+    """Real beta feedback: casualty nationality details must not be inferred from a different attack."""
+    claim = (
+        "Yemen's Houthis warned aviation firms against Saudi airports after 12 people were killed at Riyadh airport. "
+        "More than 300 were injured in Saturday's airport attack. "
+        "The statement on Sunday did not directly refer to Saturday's attack, but the group said it attacked on Thursday. "
+        "Four Saudis, two people from Bangladesh and one each from Jordan, Palestine, Syria, Sudan and Egypt were killed according to Saudi aviation authority."
+    )
+    records = [
+        {"url": "https://www.bbc.com/news/live/test", "passages": [
+            "It comes after Yemen's Houthis warned aviation firms and passengers against using Saudi airports and airspace.",
+            "The Houthi group claimed multiple attacks including the airport attack on Saturday.",
+            "8 October: the airport was subject to attacks that killed three Saudi Arabian nationals, according to aviation officials."
+        ]},
+        {"url": "https://www.independent.co.uk/news/test", "passages": [
+            "Houthi forces warned airlines not to use the Riyadh airport after 12 people were killed and more than 300 injured on Saturday."
+        ]},
+        {"url": "https://www.theguardian.com/world/test", "passages": [
+            "The Saturday airport attack killed 13 people and injured more than 300.",
+            "A projectile hit an airport terminal, killing one person according to Saudi aviation authorities."
+        ]}
+    ]
+    result = assess_passages(claim, records)
+    checks = result["claim_checks"]
+    assert len(checks) == 4
+    assert checks[0]["related_sources"]
+    assert checks[1]["related_sources"]
+    assert checks[2]["source_relation"] == "NO RELATED PASSAGE FOUND"
+    assert checks[3]["source_relation"] == "NO RELATED PASSAGE FOUND"
+    assert checks[3]["related_sources"] == []
+    assert all(check["status"] == "❔ NOT ESTABLISHED" for check in checks)
+    assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
