@@ -268,3 +268,55 @@ def test_search_zero_leads_and_unavailable_pages_report_honestly():
     assert "Source unavailable; no evidence retrieved." in page
     assert "❔ INVESTIGATION INCOMPLETE" in page
     assert "$('claimChecksList').replaceChildren()" in page
+
+
+def test_mocked_end_to_end_investigation_from_search_to_reader_report():
+    """Exercise real Flask endpoints without depending on external websites."""
+    from unittest.mock import patch
+    claim = "The airport attack killed 12 people on Saturday. Airlines were warned to avoid Saudi airports."
+    source = "https://www.bbc.com/news/test"
+    with patch("claim_intake.search_web", return_value={
+        "configured": True, "results": [{"url": source, "title": "Airport update"}]
+    }), patch("claim_intake.inspect_article", return_value={
+        "passages": [
+            "The airport attack killed 12 people on Saturday, officials reported.",
+            "Airlines were warned to avoid Saudi airports and airspace."
+        ]
+    }):
+        client = server.test_client()
+        search = client.post("/api/investigation-search", json={"question": "airport attack Saturday airlines warning"})
+        assert search.status_code == 200
+        leads = search.get_json()["results"]
+        assert len(leads) == 1
+        read = client.post("/api/article-inspect", json={
+            "url": leads[0]["url"], "query": "airport attack Saturday airlines warning"
+        })
+        assert read.status_code == 200
+        records = [{"url": source, "passages": read.get_json()["passages"]}]
+        check = client.post("/api/evidence-matrix", json={"claim": claim, "records": records})
+        assert check.status_code == 200
+        analysis = check.get_json()
+        assert len(analysis["claim_checks"]) == 2
+        assert analysis["claim_checks"][0]["related_sources"][0]["url"] == source
+        assert all(entry["status"] == "❔ NOT ESTABLISHED" for entry in analysis["claim_checks"])
+        preview = client.post("/api/claim-preview", json={
+            "claim": claim, "sources": [source], "inspected": records
+        })
+        assert preview.status_code == 200
+        result = preview.get_json()
+        assert "bbc.com reports:" in result["summary"]
+        assert "❔ NOT VERIFIED" in result["summary"]
+        assert result["report"].endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
+        assert preview.headers["Cache-Control"] == "no-store"
+
+
+def test_empty_source_end_to_end_explains_missing_evidence():
+    client = server.test_client()
+    claim = "A public policy was approved on Tuesday."
+    matrix = client.post("/api/evidence-matrix", json={"claim": claim, "records": []})
+    assert matrix.status_code == 200
+    assert matrix.get_json()["claim_checks"][0]["source_relation"] == "NO RELATED PASSAGE FOUND"
+    report = client.post("/api/claim-preview", json={"claim": claim, "sources": [], "inspected": []})
+    assert report.status_code == 200
+    assert "No source pages have been checked" in report.get_json()["summary"]
+    assert "❔ NOT VERIFIED" in report.get_json()["summary"]
