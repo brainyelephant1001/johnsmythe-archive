@@ -76,3 +76,22 @@ def test_unrelated_passages_cannot_turn_into_positive_claim_verdicts():
     ])
     assert result["claim_checks"][0]["status"] == "❔ NOT ESTABLISHED"
     assert not result["claim_checks"][0]["related_sources"]
+
+
+def test_statement_leads_prioritise_matching_number_and_distinct_sources():
+    claim = "The airport attack killed 12 people on Saturday."
+    records = [
+        {"url": "https://www.bbc.com/news/a", "passages": [
+            "The airport attack killed 13 people on Saturday.",
+            "The airport attack killed 12 people on Saturday."
+        ]},
+        {"url": "https://www.independent.co.uk/news/a", "passages": [
+            "The airport attack killed 12 people on Saturday."
+        ]},
+    ]
+    check = assess_passages(claim, records)["claim_checks"][0]
+    assert len(check["related_sources"]) == 2
+    assert check["related_sources"][0]["same_numbers"] == ["12"]
+    assert check["related_sources"][0]["excerpt"].endswith("12 people on Saturday.")
+    assert check["related_sources"][0]["url"] != check["related_sources"][1]["url"]
+    assert check["status"] == "❔ NOT ESTABLISHED"
