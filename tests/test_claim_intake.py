@@ -320,3 +320,10 @@ def test_empty_source_end_to_end_explains_missing_evidence():
     assert report.status_code == 200
     assert "No source pages have been checked" in report.get_json()["summary"]
     assert "❔ NOT VERIFIED" in report.get_json()["summary"]
+
+
+def test_beta_legend_marks_green_red_verdicts_as_inactive():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert "green-tick and red-cross labels explain future evidence classifications" in page
+    assert "they are not active verdicts" in page
+    assert "Source matches do not establish truth or falsehood" in page
