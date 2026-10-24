@@ -95,3 +95,22 @@ def test_statement_leads_prioritise_matching_number_and_distinct_sources():
     assert check["related_sources"][0]["excerpt"].endswith("12 people on Saturday.")
     assert check["related_sources"][0]["url"] != check["related_sources"][1]["url"]
     assert check["status"] == "❔ NOT ESTABLISHED"
+
+
+def test_same_day_event_outweighs_later_unrelated_attack():
+    claim = "The airport attack killed 12 people on Saturday."
+    records = [
+        {"url":"https://www.bbc.com/news/example", "passages":[
+            "The airport attack killed 12 people on Sunday, after further fighting.",
+            "The airport attack killed 12 people on Saturday, officials reported."
+        ]},
+        {"url":"https://www.theguardian.com/example", "passages":[
+            "The airport attack killed 18 people in airport attacks over recent days."
+        ]},
+    ]
+    leads = assess_passages(claim, records)["claim_checks"][0]["related_sources"]
+    assert leads[0]["excerpt"].find("Saturday") != -1
+    other = [x for x in leads if "over recent days" in x["excerpt"]]
+    assert other and other[0]["context_warnings"]
+    assert leads[0]["context_warnings"] == []
+    assert all(x.get("context_warnings") is not None for x in leads)
