@@ -11,6 +11,25 @@ def qualification_flags(text):
     return sorted(label for label, phrases in terms.items() if any(phrase in text for phrase in phrases))
 
 
+def _context_warnings(statement, passage):
+    """Conservative warning cues; these are NOT contradiction findings."""
+    a, b = statement.lower(), passage.lower()
+    warnings = []
+    days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    a_days = {day for day in days if re.search(r"\b" + day + r"\b", a)}
+    b_days = {day for day in days if re.search(r"\b" + day + r"\b", b)}
+    if a_days and b_days and not a_days.intersection(b_days):
+        warnings.append("Different named days; check whether these refer to the same event.")
+    single_event = any(phrase in a for phrase in ("the attack", "the strike", "on saturday", "on sunday", "on monday"))
+    broad_total = any(phrase in b for phrase in (
+        "over recent days", "over several days", "in attacks over",
+        "across several attacks", "in multiple attacks", "in airport attacks",
+        "over the past days"))
+    if single_event and broad_total:
+        warnings.append("Source appears to discuss multiple attacks or days.")
+    return warnings
+
+
 def break_down_claim(claim, records):
     """Identify a few separate assertions and nearby extracts, not truth verdicts."""
     chunks = re.split(r"(?<=[.!?])\s+|\n+", str(claim or "").strip())
@@ -39,10 +58,12 @@ def break_down_claim(claim, records):
                 # Prefer an exact numeric match where the statement contains numbers.
                 # Other numbers may refer to a different date or total: they are review
                 # prompts only, NEVER evidence of a falsehood.
-                score = len(match) + (5 if shared_numbers else 0)
+                warnings = _context_warnings(statement, passage)
+                score = len(match) + (5 if shared_numbers else 0) - (8 * len(warnings))
                 leads.append({"url": url, "excerpt": passage[:280],
                               "matching_terms": sorted(match)[:5],
                               "same_numbers": sorted(shared_numbers),
+                              "context_warnings": warnings,
                               "_rank": score})
         leads.sort(key=lambda lead: lead["_rank"], reverse=True)
         distinct_leads = []
