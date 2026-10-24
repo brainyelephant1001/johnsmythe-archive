@@ -81,3 +81,24 @@ def test_reader_friendly_explanation_does_not_claim_corroboration():
     assert "does not independently establish" in report
     assert report.strip().endswith("INSUFFICIENT EVIDENCE — NOT VERIFIED")
     assert len(report.split()) <= 500
+
+
+def test_quick_summary_is_plain_english_and_flags_changed_figures():
+    from claim_report import create_plain_summary
+    inspected = [
+        {"url": "https://www.bbc.com/news/a", "passages": ["The Riyadh airport attack killed 12 people."]},
+        {"url": "https://www.theguardian.com/world/a", "passages": ["A later report said the Riyadh airport strike killed 13 people."]},
+    ]
+    result = create_plain_summary("12 people died in Riyadh", inspected=inspected)
+    assert "WHAT JOHN FOUND" in result
+    assert "bbc.com" in result and "theguardian.com" in result
+    assert "different death figures" in result
+    assert result.count("NOT VERIFIED") == 1
+    assert len(result.split()) <= 110
+
+
+def test_quick_summary_explains_when_no_sources_read():
+    from claim_report import create_plain_summary
+    result = create_plain_summary("A claim", sources=["https://www.bbc.com/news/a"])
+    assert "could not read relevant article text" in result
+    assert "NOT VERIFIED" in result
