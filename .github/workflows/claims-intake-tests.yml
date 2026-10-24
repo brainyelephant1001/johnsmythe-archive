@@ -12,4 +12,4 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest tests/test_claim_intake.py tests/test_claim_report.py tests/test_source_reader.py tests/test_web_research.py tests/test_article_reader.py -q
+      - run: python -m pytest tests/test_claim_intake.py tests/test_claim_report.py tests/test_source_reader.py tests/test_web_research.py tests/test_article_reader.py tests/test_evidence_matrix.py -q
