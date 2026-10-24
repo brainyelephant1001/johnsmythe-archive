@@ -93,9 +93,9 @@ def inspect_article(url, query, *, opener=None):
         raw = raw[:MAX_ARTICLE_RESPONSE]
     parser = _Text()
     parser.feed(raw.decode("utf-8", errors="replace"))
-    content = re.sub(r"\\s+", " ", " ".join(parser.parts)).strip()
+    content = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
     terms = set(re.findall(r"[a-z]{5,}", query.lower())) - {"about", "which", "their", "these", "claim"}
-    fragments = re.split(r"(?<=[.!?])\\s+", content)
+    fragments = re.split(r"(?<=[.!?])\s+", content)
     passages = [fragment[:450] for fragment in fragments if len(fragment) > 30 and sum(term in fragment.lower() for term in terms) >= 2]
     return {"url": url, "passages": passages[:4], "characters_read": len(content),
             "truncated": truncated,
