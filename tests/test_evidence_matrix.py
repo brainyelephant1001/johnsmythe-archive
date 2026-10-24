@@ -53,3 +53,26 @@ def test_qualifier_omission_is_review_flag_not_verdict():
     assert "proposal" in result["sources"][0]["possible_omitted_qualifications"]
     assert "uncertainty" in result["sources"][0]["possible_omitted_qualifications"]
     assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
+
+
+def test_each_claim_statement_gets_own_cautious_source_leads():
+    result = assess_passages(
+        "An airport strike killed 12 people on Saturday. Airlines were warned to avoid Saudi airports.",
+        [{"url":"https://www.bbc.com/news/test","passages":[
+            "Reports said an airport strike killed 12 people on Saturday.",
+            "Airlines were warned to avoid Saudi airports and airspace."
+        ]}]
+    )
+    checks = result["claim_checks"]
+    assert len(checks) == 2
+    assert all(check["status"] == "❔ NOT ESTABLISHED" for check in checks)
+    assert all(check["related_sources"] for check in checks)
+    assert result["final_result"] == "INSUFFICIENT EVIDENCE — NOT VERIFIED"
+
+
+def test_unrelated_passages_cannot_turn_into_positive_claim_verdicts():
+    result = assess_passages("A council approved 100 houses in Bicester.", [
+        {"url":"https://www.gov.uk/test", "passages":["Researchers examined wildlife around an airport."]}
+    ])
+    assert result["claim_checks"][0]["status"] == "❔ NOT ESTABLISHED"
+    assert not result["claim_checks"][0]["related_sources"]
