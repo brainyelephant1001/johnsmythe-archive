@@ -82,7 +82,10 @@ def claim_preview():
         return jsonify(error="Maximum five excerpts."), 400
     if any(not isinstance(v, str) or len(v) > 2000 for v in evidence):
         return jsonify(error="Invalid evidence excerpt."), 400
-    response = jsonify(report=create_report(claim, sources, evidence))
+    inspected = payload.get("inspected", [])
+    if not isinstance(inspected, list) or len(inspected) > 3 or any(not isinstance(x, dict) or not isinstance(x.get("url"), str) or len(x["url"]) > 500 or not isinstance(x.get("passages"), list) or len(x["passages"]) > 4 or any(not isinstance(v, str) or len(v) > 450 for v in x["passages"]) for x in inspected):
+        return jsonify(error="Invalid source excerpts."), 400
+    response = jsonify(report=create_report(claim, sources, evidence, inspected))
     response.headers["Cache-Control"] = "no-store"
     return response, 200
 
