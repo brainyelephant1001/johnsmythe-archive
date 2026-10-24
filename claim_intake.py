@@ -6,7 +6,7 @@ from pathlib import Path
 from flask import Blueprint, jsonify, request, send_file
 from pypdf import PdfReader
 from docx import Document
-from claim_report import create_report
+from claim_report import create_report, create_plain_summary
 from source_reader import inspect_source, inspect_article, is_allowed
 from web_research import search_web
 from evidence_matrix import assess_passages
@@ -86,7 +86,7 @@ def claim_preview():
     inspected = payload.get("inspected", [])
     if not isinstance(inspected, list) or len(inspected) > 3 or any(not isinstance(x, dict) or not isinstance(x.get("url"), str) or len(x["url"]) > 500 or not isinstance(x.get("passages"), list) or len(x["passages"]) > 4 or any(not isinstance(v, str) or len(v) > 450 for v in x["passages"]) for x in inspected):
         return jsonify(error="Invalid source excerpts."), 400
-    response = jsonify(report=create_report(claim, sources, evidence, inspected))
+    response = jsonify(report=create_report(claim, sources, evidence, inspected), summary=create_plain_summary(claim, sources, inspected))
     response.headers["Cache-Control"] = "no-store"
     return response, 200
 
