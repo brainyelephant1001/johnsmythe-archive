@@ -145,3 +145,9 @@ def test_source_reader_prioritises_supported_hostnames():
     assert 'function readableSource(url)' in page
     assert 'researchSources.filter(readableSource).slice(0,3)' in page
     assert 'www.oxfordmail.co.uk' in page
+
+
+def test_qualification_flags_displayed_in_comparison_view():
+    page = server.test_client().get('/investigate').get_data(as_text=True)
+    assert 'Check omitted qualifiers:' in page
+    assert 'possible_omitted_qualifications' in page
