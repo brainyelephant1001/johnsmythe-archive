@@ -177,3 +177,37 @@ def test_search_readiness_message_visible():
     page = server.test_client().get("/investigate").get_data(as_text=True)
     assert 'id="searchReadiness"' in page
     assert "/api/investigation-status" in page
+
+
+def test_quick_summary_api_includes_source_reporting_and_difference():
+    client = server.test_client()
+    response = client.post("/api/claim-preview", json={
+        "claim": "Riyadh airport attack killed 12 people",
+        "sources": ["https://www.bbc.com/news/example"],
+        "inspected": [
+            {"url": "https://www.bbc.com/news/example",
+             "passages": ["Officials said the airport attack killed 12 people."]},
+            {"url": "https://www.theguardian.com/world/example",
+             "passages": ["A later report said 13 people were killed at the airport."]},
+        ],
+    })
+    assert response.status_code == 200
+    data = response.get_json()
+    assert "WHAT SOURCES SAY" in data["summary"]
+    assert "bbc.com reports:" in data["summary"]
+    assert "12 and 13 deaths" in data["summary"]
+    assert "❔ NOT VERIFIED" in data["summary"]
+    assert "INSUFFICIENT EVIDENCE" in data["report"]
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_short_result_visible_and_evidence_collapsed_by_default():
+    page = server.test_client().get("/investigate").get_data(as_text=True)
+    assert '<pre id="quickResult"' in page
+    assert '<details id="fullWorksheet">' in page
+    assert '<details id="researchDetails">' in page
+    assert '<details id="evidenceDetails">' in page
+    assert "result.summary" in page and "data.summary" in page
+    assert "✅ Supported by checked evidence" in page
+    assert "❌ Contradicted by checked evidence" in page
+    assert "❔ Not yet established" in page
