@@ -16,7 +16,7 @@ def create_report(claim, sources=None, evidence=None, inspected=None):
         "EVIDENCE EXCERPTS FOR HUMAN REVIEW",
         "User-provided excerpts require checking against the original source.",
         "EVIDENCE CLASSIFICATION",
-        "An allegation is a claim requiring proof. A court attendance notice establishes a procedural request, not guilt. An adjudicated finding must be checked against the relevant official record. User-supplied images are not authenticated automatically.",
+        "A source reporting an allegation is not proof the allegation is true. Separate source statements, verified records, and opinions. Images supplied by users have not been authenticated." if not any(word in claim.lower() for word in ("court", "convict", "police", "assault", "arrest", "charge", "criminal", "guilt", "trial")) else "An allegation requires proof. A court attendance notice is a procedural request, not guilt. Court findings must be checked against official records. User-supplied images are not authenticated.",
         "EVIDENCE ASSESSMENT",
         "Related passages have been supplied for review, but they have not been independently authenticated or evaluated for factual support." if inspected else "Not assessed. Search results do not establish truth or falsity.",
         "IMPORTANT LIMITATION",
