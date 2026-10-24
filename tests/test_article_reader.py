@@ -58,3 +58,15 @@ def test_article_whitespace_separates_passages():
                                  "Riyadh airport warning", opener=MultipleTransport())
     assert result["truncated"] is False
     assert len(result["passages"]) == 2
+
+
+def test_article_ignores_navigation_and_login_prompts():
+    from source_reader import _article_passages
+    html = b"""<html><nav><p>Riyadh airport attack 12 injured navigation links</p></nav>
+    <p>Thank you for registering. Riyadh airport article login page.</p>
+    <article><h1>Riyadh airport attacked on Saturday</h1>
+    <p>Riyadh airport officials reported twelve deaths in Saturday's attack.</p>
+    <p>Saudi authorities confirmed the Riyadh airport had received emergency crews.</p></article></html>"""
+    passages, _ = _article_passages(html, "Riyadh airport Saturday attack")
+    assert any("twelve deaths" in passage for passage in passages)
+    assert not any("navigation" in passage or "Thank you" in passage for passage in passages)
