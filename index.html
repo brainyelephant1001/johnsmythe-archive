@@ -281,6 +281,9 @@ footer {
 .transcript-details summary { cursor:pointer; padding:11px; background:#eef3fa; border-radius:8px; color:var(--ink); }
 .transcript-details summary:hover { background:#e2eaf4; }
 
+
+/* Clearly separated first-party advertising; no tracking scripts. */
+.promo-ad{margin:22px 0 0;padding:16px 20px;border:1px solid var(--line);border-radius:10px;background:white;display:flex;align-items:center;gap:16px;flex-wrap:wrap}.promo-ad .ad-copy{flex:1;min-width:200px}.promo-ad small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.promo-ad strong{font-size:17px}.promo-ad p{margin:4px 0;font-size:14px}.promo-ad a{display:inline-block;border:1px solid var(--navy);border-radius:6px;padding:8px 14px;font-weight:650;text-decoration:none}.promo-ad a:hover{text-decoration:underline}.future-ad[hidden]{display:none!important}
 </style>
 
 </head>
@@ -360,6 +363,10 @@ Results are source discoveries, not independently verified findings.
 </section>
 
 
+
+<aside class="promo-ad" aria-label="Advertisement for Brainy Elephant"><div class="ad-copy"><small>Advertisement · Brainy Elephant Ltd</small><strong>Think further. Education with a difference.</strong><p>Explore educational apps, vocabulary, science and British knowledge resources.</p></div><a href="https://brainyelephant.com/" rel="sponsored noopener" target="_blank">Explore Brainy Elephant</a></aside>
+<!-- Reserved for a future approved advertising provider. Keep hidden until consent and provider configuration are ready. -->
+<aside id="future-ad" class="future-ad" aria-label="Advertisement" hidden></aside>
 
 <div class="grid">
 
