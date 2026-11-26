@@ -1067,6 +1067,34 @@ function showResearchGuidance(guidance) {
   panel.appendChild(next);
 }
 
+
+const suggestedQuestion = document.getElementById("suggestedQuestion");
+if (suggestedQuestion) suggestedQuestion.addEventListener("change", () => {
+  if (suggestedQuestion.value) questionInput.value = suggestedQuestion.value;
+});
+function showShortFindings(data) {
+  const panel = document.getElementById("shortFindings");
+  if (!panel) return;
+  panel.replaceChildren();
+  panel.appendChild(element("h3", "What we found"));
+  const records = Array.isArray(data?.report?.evidence) ? data.report.evidence : [];
+  const list = element("ul");
+  const seen = new Set();
+  for (const record of records) {
+    if (list.children.length >= 4) break;
+    if ((record.relevance_analysis?.score || 0) < 70 || !/^https?:\\/\\//i.test(record.url || "")) continue;
+    const title = String(record.title || "").trim();
+    if (!title || seen.has(title.toLowerCase())) continue;
+    seen.add(title.toLowerCase());
+    const li = element("li", (record.source || "Official source") + ": ");
+    addLink(li, title, record.url);
+    list.appendChild(li);
+  }
+  if (list.children.length) panel.appendChild(list);
+  else panel.appendChild(element("p", "No sufficiently close source matches were found."));
+  panel.appendChild(element("p", "These are possible sources, not confirmed answers. We cannot establish your legal rights from search matches alone."));
+}
+
 form.addEventListener("submit", async event => {
 
   event.preventDefault();
@@ -1107,6 +1135,7 @@ form.addEventListener("submit", async event => {
 
   document.getElementById("findings").replaceChildren();
   showResearchGuidance(null);
+  document.getElementById("shortFindings")?.replaceChildren();
 
   showSources(currentQuestion);
 
@@ -1142,6 +1171,7 @@ form.addEventListener("submit", async event => {
 
 
 
+    showShortFindings(currentReport);
     showResearchGuidance(currentReport.research_guidance);
     renderRecords(currentReport.report || {});
 
