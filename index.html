@@ -333,6 +333,16 @@ placeholder="Search temporarily unavailable">
 <button id="searchButton" disabled style="background:#6b7280;cursor:not-allowed" type="submit">Start research</button>
 
 </form>
+<label for="suggestedQuestion" style="display:block;margin-top:14px;font-weight:650">Not sure what to ask? Choose an example:</label>
+<select id="suggestedQuestion" disabled style="width:100%;padding:12px;border:1px solid #b7c2d3;border-radius:8px;font:inherit">
+<option value="">Suggested questions</option>
+<option>What rights do I have as a tenant in England?</option>
+<option>What laws protect me from harassment in England?</option>
+<option>How can I complain about my local council in England?</option>
+<option>What are my employment rights in Great Britain?</option>
+<option>What are my consumer rights when buying goods in the UK?</option>
+<option>What powers do police have to stop and search in England and Wales?</option>
+</select>
 <p class="search-time-notice">
   ⏱️ <strong>Research processing time:</strong>
   Searches are paused during maintenance.
@@ -382,8 +392,8 @@ Results are source discoveries, not independently verified findings.
 
 <p><span class="status" id="status">Awaiting research</span></p>
 
-<div id="researchGuidance"></div>
-<div id="findings"></div>
+<section id="shortFindings" aria-label="Key findings"></section>
+<details class="transcript-details"><summary>Full research details and official records</summary><div id="researchGuidance"></div><div id="findings"></div></details>
 
 <section id="testerFeedback" class="panel hidden" style="margin-top:20px;padding:18px;background:#f8fafc" aria-label="Research feedback">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0">How could we improve John Smythe?</h3><button id="dismissFeedback" type="button" class="secondary" aria-label="Dismiss feedback request">Not now</button></div>
