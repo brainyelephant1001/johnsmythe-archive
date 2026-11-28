@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detailed Research Reports · £1.99 | John Smythe</title>
+<meta name="description" content="Request a concise, source-led UK public research report for £1.99. Agree the question and delivery date before payment.">
+<style>
+:root{--navy:#101b30;--red:#c52b38;--line:#dce2ec;--ink:#17233a}*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:var(--ink);font:16px/1.6 system-ui,Segoe UI,Arial,sans-serif}
+header{background:var(--navy);color:white;padding:24px max(20px,calc((100vw - 900px)/2));border-bottom:4px solid var(--red)}
+header strong{font:700 28px Georgia,serif;letter-spacing:2px}
+nav{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap}nav a{color:white}
+main{max-width:920px;margin:32px auto;padding:0 18px 48px}
+.panel{background:white;padding:28px;border:1px solid var(--line);border-radius:12px;margin-bottom:20px}
+h1{font:700 clamp(30px,4vw,44px) Georgia,serif;line-height:1.2}h2{font-size:23px}
+.price{font-size:34px;font-weight:750;color:var(--navy)}
+label{display:block;font-weight:650;margin:16px 0 6px}
+input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #99a9bd;border-radius:6px}
+button{background:var(--red);color:white;font:inherit;font-weight:700;padding:12px 20px;border:0;border-radius:6px;cursor:pointer}
+.small{font-size:14px;color:#596579}.notice{padding:14px 17px;border-left:4px solid var(--red);background:#f5f7fa}
+a{color:#163a7a}
+</style></head>
+<body><header><strong>JOHN SMYTHE</strong><nav><a href="/">Free source search</a><a href="/request-report/" aria-current="page">Detailed Reports · £1.99</a></nav></header>
+<main><section class="panel"><h1>Detailed research report</h1>
+<p class="price">£1.99 <span class="small">per agreed report · one-off</span></p>
+<p>Request a concise UK public-record research report with direct sources, a plain-English summary, and clearly identified gaps or unverified points.</p>
+<p class="notice"><strong>Enquire first, pay later.</strong> Please do not send money now. We will confirm whether the question can be researched, the report scope, delivery date, seller details and a suitable payment method before accepting any payment. There is currently no live online checkout for this service.</p>
+<h2>Request your report</h2>
+<form id="enquiry">
+<label for="question">What would you like researched?</label>
+<textarea id="question" required maxlength="500" rows="4" placeholder="For example: Which law covers my rights as a private tenant in England?"></textarea>
+<label for="scope">Relevant dates or location (optional)</label><input id="scope" maxlength="250" placeholder="For example: England, 2026">
+<p class="small">Please do not include passwords, medical records or other sensitive personal information.</p>
+<button type="submit">Prepare request email</button>
+<p class="small">This opens your email application. Review and send the message yourself; the website does not automatically send or save your request.</p>
+</form>
+<p>Alternatively email <a href="mailto:smythej80@gmail.com">smythej80@gmail.com</a>.</p>
+</section>
+<section class="panel"><h2>What you will receive</h2><p>A short, sourced report distinguishing verified facts from interpretations and unanswered questions. No guarantee that a public record exists for every question. This is research, not legal advice.</p>
+<h2>Payment and consumer rights</h2><p>The £1.99 fee will be requested only after the scope, delivery arrangements, seller identity and applicable cancellation terms have been agreed in writing. Nothing here limits your statutory consumer rights.</p></section>
+</main>
+<script>
+document.getElementById("enquiry").addEventListener("submit",function(e){
+ e.preventDefault();
+ const q=document.getElementById("question").value.trim();
+ if(!q)return;
+ const scope=document.getElementById("scope").value.trim();
+ const subject="John Smythe research report enquiry — £1.99";
+ const body="Research question:\n"+q+"\n\nDate/location:\n"+(scope||"Not specified")+"\n\nPlease confirm scope, delivery date, seller details, payment arrangements and cancellation terms before I pay.";
+ location.href="mailto:smythej80@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+});
+</script></body></html>
