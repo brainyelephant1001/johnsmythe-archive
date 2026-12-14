@@ -1,15 +1,6 @@
 name: Publish John Smythe website
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'johnsmythe-static.js'
-      - 'be-favicon.svg'
-      - 'CNAME'
-      - 'request-report/**'
-      - '.github/workflows/publish-pages.yml'
   workflow_dispatch:
 
 permissions:
