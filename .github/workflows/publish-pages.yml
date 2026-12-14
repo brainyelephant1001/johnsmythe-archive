@@ -44,6 +44,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _public
+      - name: Allow Pages artifact to become available
+        shell: bash
+        run: sleep 15
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v4
