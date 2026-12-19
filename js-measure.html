@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Optional analytics</title><script>
+if(parent!==window) window.addEventListener('message', function receive(e){
+ if(e.origin!==location.origin||e.source!==parent||location.hostname!=='www.johnsmythe.com')return;
+ if(!e.data||!["/","/housing-rights/","/parliament-government/","/employment-consumer-rights/","/request-report/"].includes(e.data.page)||typeof e.data.title!=='string')return;
+ window.removeEventListener('message',receive);
+ const ID='G-Q9K5HRNVYR';
+ const page=location.origin+e.data.page;
+ window.dataLayer=[];
+ function gtag(){window.dataLayer.push(arguments)}
+ window.gtag=gtag;
+ gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+ gtag('js',new Date());
+ const config={page_location:page,page_title:e.data.title,page_referrer:'',allow_google_signals:false,allow_ad_personalization_signals:false};
+ gtag('config',ID,{...config,send_page_view:false,cookie_expires:15552000,cookie_update:false});
+ gtag('event','page_view',{...config,send_to:ID});
+ const tag=document.createElement('script');
+ tag.async=true;tag.referrerPolicy='no-referrer';
+ tag.src='https://www.googletagmanager.com/gtag/js?id='+ID;
+ document.head.append(tag);
+});
+</script></html>
